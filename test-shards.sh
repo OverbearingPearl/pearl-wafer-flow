@@ -14,7 +14,7 @@ ROOT="$(ci_repo_root)"
 PY="$(ci_python)" || exit 2
 ci_tools_env "$HERE"
 
-SIZE="${CI_TEST_SHARD_SIZE:-1}"
+SIZE="${CI_TEST_SHARD_SIZE:-2}"
 case "$SIZE" in
     ''|*[!0-9]*) ci_die "CI_TEST_SHARD_SIZE must be a number, got: $SIZE" ;;
 esac

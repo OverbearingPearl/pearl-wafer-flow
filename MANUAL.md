@@ -387,8 +387,9 @@ ci/check-commit-message.sh FILE    # the message rules
 so a pull request shows them inline rather than only in a log.
 
 `test-shards.sh` groups the test modules into shards of `CI_TEST_SHARD_SIZE`
-files (default: two shards), so the Windows job can be a matrix without
-maintaining a list of halves by hand. It prints the JSON GitHub wants
+files (default: two files per shard, so a small suite is two jobs rather than
+one per module), so the Windows job can be a matrix without maintaining a list
+of halves by hand. It prints the JSON GitHub wants
 (`{"shard": [{"name": …, "paths": …}]}`), so the workflow does not need `jq`
 and the answer is the same locally as in CI.
 
