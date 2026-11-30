@@ -383,9 +383,8 @@ def render(
 
     time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
     stage_height: SVG 舞台像素高度；不传则按场景取默认值。
-    注意 st.components.v1.html 不接受 key 参数；每次重绘即重播，对演示场景可接受。
     """
-    import streamlit.components.v1 as stc
+    import streamlit as st
 
     if stage_height is None:
         stage_height = STAGE_HEIGHT.get(scene.get("kind", "fab_tour"), 300)
@@ -398,4 +397,5 @@ def render(
         stage_height=stage_height,
         font_stack=font_stack,
     )
-    stc.html(html, height=height, scrolling=False)
+    # st.iframe 接受 HTML 字符串并按 srcdoc 内嵌；components.v1.html 已被弃用。
+    st.iframe(html, height=height)

@@ -17,7 +17,7 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Physics",
 ]
 dependencies = [
-  "streamlit>=1.35",
+  "streamlit>=1.67",
   "plotly>=5.20",
   "pyyaml>=6.0",
 ]

@@ -829,7 +829,7 @@ dev = [
 requires-dist = [
     { name = "plotly", specifier = ">=5.20" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "streamlit", specifier = ">=1.35" },
+    { name = "streamlit", specifier = ">=1.67" },
 ]
 
 [package.metadata.requires-dev]
