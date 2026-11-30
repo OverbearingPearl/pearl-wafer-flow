@@ -220,6 +220,15 @@ def _table(results: dict[str, SimulationResult]) -> dict[str, Any]:
     }
 
 
+def _events(result: SimulationResult) -> list[dict[str, Any]]:
+    """整条事件序列，原样给页面：表格和下载都读它，页面不再裁剪。
+
+    这里不做裁剪是有代价的——载荷因此多出 25~50 KB——但换成页面自己截断，
+    下载下来的 JSON 就成了残缺的一份，"可追溯"也就只剩前半句。
+    """
+    return result.log.to_list()
+
+
 def run(config_json: str) -> str:
     """按给定配置跑全部调度器，返回静态页面需要的整份 JSON。"""
     cfg = ToolConfig.from_dict(json.loads(config_json or "{}"))
@@ -242,6 +251,7 @@ def run(config_json: str) -> str:
         "panels": {name: _panel(name, r, cfg) for name, r in results.items()},
         "gantt": {name: _gantt(r, cfg) for name, r in results.items()},
         "decisions": {name: _decisions(r) for name, r in results.items()},
+        "events": {name: _events(r) for name, r in results.items()},
         "table": _table(results),
     }
     if "naive" in results and "optimized" in results:

@@ -12,6 +12,9 @@ import zipfile
 
 import pytest
 
+from wafer_flow.core.model import ToolConfig
+from wafer_flow.schedulers import get_scheduler
+from wafer_flow.sim import SimulationEngine
 from wafer_flow.ui import site_api, site_build
 
 BASE = {"num_chambers": 2, "num_wafers": 4, "process_time": 6, "arms": 2}
@@ -33,6 +36,17 @@ def test_payload_carries_both_players_and_four_metrics():
         assert panel["badge"] and panel["label"] and panel["invariants"]
     assert data["tour"]["html"].startswith("<!DOCTYPE html>")
     assert data["version"]
+
+
+def test_events_are_shipped_whole_so_the_download_is_the_real_log():
+    data = payload()
+    engine = SimulationEngine(ToolConfig.from_dict(BASE), get_scheduler("naive"))
+    log = engine.run().log
+    # 页面自己截断到前 200 行，载荷则必须是完整的一份：下载的是数据等价，
+    # 而不是逐字节相同——JavaScript 的 JSON.stringify 会把 42.0 写成 42。
+    assert data["events"]["naive"] == log.to_list()
+    assert len(data["events"]["naive"]) == data["gantt"]["naive"]["events"]
+    assert any(event["detail"].get("decision") for event in data["events"]["naive"])
 
 
 def test_payload_never_mentions_a_web_framework():

@@ -430,6 +430,26 @@ table.data th {
   background: var(--accent-fill);
 }
 
+.actions {
+  margin-top: 10px;
+}
+
+.actions button {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.actions button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

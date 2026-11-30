@@ -158,6 +158,7 @@ function render(payload) {
     .join("");
 
   renderDecisions(payload);
+  renderEvents(payload);
 }
 
 function tableHtml(table) {
@@ -199,6 +200,70 @@ function drawDecisions(payload, name) {
     )
     .join("");
   $("#decisions").innerHTML = `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------- 事件序列：页面唯一的数据源，也供下载 ---------- */
+
+const EVENT_LIMIT = 200;
+
+function renderEvents(payload) {
+  const names = Object.keys(payload.events || {});
+  const tabs = $("#event-tabs");
+  tabs.innerHTML = names
+    .map((name, i) => {
+      const label = payload.panels[name] ? payload.panels[name].label : name;
+      return `<button type="button" data-name="${esc(name)}" class="${i === 0 ? "on" : ""}">${esc(label)} · 事件</button>`;
+    })
+    .join("");
+  for (const button of tabs.querySelectorAll("button")) {
+    button.onclick = () => {
+      for (const other of tabs.querySelectorAll("button")) other.classList.toggle("on", other === button);
+      drawEvents(payload, button.dataset.name);
+    };
+  }
+  if (names.length) drawEvents(payload, names[0]);
+}
+
+function drawEvents(payload, name) {
+  const rows = payload.events[name] || [];
+  const head = ["t", "事件", "执行者", "臂", "晶圆", "从", "到", "耗时", "旁白（外行）", "决策（面试官）"]
+    .map((c) => `<th>${esc(c)}</th>`)
+    .join("");
+  const body = rows
+    .slice(0, EVENT_LIMIT)
+    .map((e) => {
+      const detail = e.detail || {};
+      // 机械手的臂是 0/1，其余事件的臂没有意义，留空比填 0 诚实。
+      const arm = e.actor === "robot" && e.arm !== null ? String(e.arm) : "";
+      return (
+        `<tr><td>${e.t}</td><td>${esc(e.kind)}</td><td>${esc(e.actor)}</td><td>${arm}</td>` +
+        `<td>${esc(e.wafer || "")}</td><td>${esc(e.src || "")}</td><td>${esc(e.dst || "")}</td>` +
+        `<td>${detail.duration ?? ""}</td><td>${esc(e.caption || "")}</td>` +
+        `<td>${esc(detail.decision || "")}</td></tr>`
+      );
+    })
+    .join("");
+  $("#events").innerHTML =
+    `<table class="data"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  $("#event-note").textContent =
+    rows.length > EVENT_LIMIT
+      ? `共 ${rows.length} 条事件，下表显示前 ${EVENT_LIMIT} 条；下载 JSON 可查看全量。`
+      : `共 ${rows.length} 条事件。动画、甘特图、指标都由这一份序列推导。`;
+  $("#event-download").onclick = () => downloadJson(name, rows);
+}
+
+function downloadJson(name, rows) {
+  // 同一份数据，不是同一份文本：Python 会把 42.0 写成 "42.0"，
+  // JSON.stringify 写成 42，数值等价，字节不等价。
+  const blob = new Blob([JSON.stringify(rows)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `events-${name}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 /* ---------- 甘特图：手写 SVG，刻意不引 plotly ---------- */
