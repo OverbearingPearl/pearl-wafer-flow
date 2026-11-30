@@ -25,13 +25,15 @@ const LEGEND = [
   ["idle_robot", "空等（浪费）"],
 ];
 
-const PRESETS = {
-  default: { num_chambers: 2, num_wafers: 6, process_time: 6, move_time: 1, pick_time: 0.5, place_time: 0.5, swap_time: 1 },
-  "slow-swap": { num_chambers: 2, num_wafers: 6, process_time: 6, move_time: 1, pick_time: 0.5, place_time: 0.9, swap_time: 6 },
-  wide: { num_chambers: 3, num_wafers: 12, process_time: 10, move_time: 1, pick_time: 0.5, place_time: 0.5, swap_time: 1 },
-};
-
-const PARAMS = Object.keys(PRESETS.default);
+const PARAMS = [
+  "num_chambers",
+  "num_wafers",
+  "process_time",
+  "move_time",
+  "pick_time",
+  "place_time",
+  "swap_time",
+];
 const state = { api: null, busy: false, queued: false, payload: null };
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -62,11 +64,24 @@ function syncOutputs() {
   }
 }
 
-function applyPreset(name) {
-  const preset = PRESETS[name];
-  for (const key of PARAMS) $(`#${key}`).value = preset[key];
+function applyPreset(config) {
+  for (const key of PARAMS) $(`#${key}`).value = config[key];
   syncOutputs();
   schedule();
+}
+
+// 预设与文案都来自 Python（wafer_flow/ui/presets.py），两处界面不各写一份。
+function renderPresets(payload) {
+  const box = $("#presets");
+  box.innerHTML =
+    "<span>预设：</span>" +
+    payload.presets
+      .map((p) => `<button type="button" data-id="${esc(p.id)}" title="${esc(p.note)}">${esc(p.label)}</button>`)
+      .join("");
+  for (const button of box.querySelectorAll("button")) {
+    const preset = payload.presets.find((p) => p.id === button.dataset.id);
+    button.onclick = () => applyPreset(preset.config);
+  }
 }
 
 let timer = null;
@@ -157,6 +172,7 @@ function render(payload) {
     })
     .join("");
 
+  renderPresets(payload);
   renderDecisions(payload);
   renderEvents(payload);
 }
@@ -342,10 +358,6 @@ for (const key of PARAMS) {
     syncOutputs();
     schedule();
   });
-}
-
-for (const button of document.querySelectorAll("#presets button")) {
-  button.addEventListener("click", () => applyPreset(button.dataset.preset));
 }
 
 boot();

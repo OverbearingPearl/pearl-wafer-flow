@@ -20,6 +20,7 @@ from wafer_flow.core.model import ToolConfig
 from wafer_flow.narrative import build_tour_script, stations_to_scene
 from wafer_flow.schedulers import REGISTRY, get_scheduler
 from wafer_flow.sim import SimulationEngine, SimulationResult
+from wafer_flow.ui import presets
 from wafer_flow.ui.components import animator
 
 BADGES = {"naive": "策略 A · BASELINE", "optimized": "策略 B · CANDIDATE"}
@@ -253,6 +254,7 @@ def run(config_json: str) -> str:
         "decisions": {name: _decisions(r) for name, r in results.items()},
         "events": {name: _events(r) for name, r in results.items()},
         "table": _table(results),
+        "presets": presets.PRESETS,
     }
     if "naive" in results and "optimized" in results:
         a, b = results["naive"], results["optimized"]

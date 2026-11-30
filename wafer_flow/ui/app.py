@@ -10,7 +10,7 @@ from wafer_flow import __version__
 from wafer_flow.core.model import ToolConfig
 from wafer_flow.schedulers import REGISTRY, get_scheduler
 from wafer_flow.sim import SimulationEngine, SimulationResult
-from wafer_flow.ui import theme
+from wafer_flow.ui import presets, theme
 from wafer_flow.ui.sections import analysis, machine, tour
 
 
@@ -24,30 +24,42 @@ def run_all(cfg_dict: dict) -> dict[str, dict]:
     return out
 
 
+def _seed_state() -> None:
+    """把控件初值放进 session_state —— 预设按钮靠改它来改控件值。
+
+    控件一旦带 key，就不能同时传 value：两者并存时 Streamlit 只认
+    session_state，而首次运行 session_state 里还没有这个 key，控件会落到
+    最小值上。所以先播种，再建控件。
+    """
+    defaults = ToolConfig()
+    for field in presets.RANGES:
+        st.session_state.setdefault(field, getattr(defaults, field))
+
+
 def sidebar() -> ToolConfig:
     """渲染侧边栏参数控件并返回设备配置。"""
+    _seed_state()
     st.sidebar.markdown("## 仿真参数")
     st.sidebar.caption("改任何参数，三层界面同步刷新")
-    defaults = ToolConfig()
+
+    st.sidebar.caption("预设工况：")
+    cols = st.sidebar.columns(2)
+    for index, preset in enumerate(presets.PRESETS):
+        if cols[index % 2].button(preset["label"], help=preset["note"], use_container_width=True):
+            st.session_state.update(preset["config"])
+            st.rerun()
+
     c = st.sidebar.columns(2)
-    num_chambers = c[0].slider("反应腔数", 1, 5, defaults.num_chambers)
-    num_wafers = c[1].slider("晶圆数", 2, 12, defaults.num_wafers)
-    process_time = st.sidebar.slider("工艺时长（腔内）", 2.0, 20.0, defaults.process_time, 0.5)
+    c[0].slider("反应腔数", 1, 5, key="num_chambers")
+    c[1].slider("晶圆数", 2, 12, key="num_wafers")
+    st.sidebar.slider("工艺时长（腔内）", 2.0, 20.0, step=0.5, key="process_time")
     m = st.sidebar.columns(3)
-    move_time = m[0].number_input("移动耗时", 0.1, 5.0, defaults.move_time, 0.1)
-    pick_time = m[1].number_input("取片耗时", 0.1, 2.0, defaults.pick_time, 0.1)
-    place_time = m[2].number_input("放片耗时", 0.1, 2.0, defaults.place_time, 0.1)
-    swap_time = st.sidebar.number_input("swap 耗时（一手取一手放）", 0.1, 6.0, defaults.swap_time, 0.1)
+    m[0].number_input("移动耗时", 0.1, 5.0, step=0.1, key="move_time")
+    m[1].number_input("取片耗时", 0.1, 2.0, step=0.1, key="pick_time")
+    m[2].number_input("放片耗时", 0.1, 2.0, step=0.1, key="place_time")
+    st.sidebar.number_input("swap 耗时（一手取一手放）", 0.1, 6.0, step=0.1, key="swap_time")
     st.sidebar.caption("时间单位为抽象仿真单位，只用于相对比较。")
-    return ToolConfig(
-        num_chambers=num_chambers,
-        num_wafers=num_wafers,
-        process_time=process_time,
-        move_time=move_time,
-        pick_time=pick_time,
-        place_time=place_time,
-        swap_time=swap_time,
-    )
+    return ToolConfig(**{field: st.session_state[field] for field in presets.RANGES})
 
 
 def _result_from_dict(cfg: ToolConfig, d: dict) -> SimulationResult:

@@ -15,7 +15,7 @@ import pytest
 from wafer_flow.core.model import ToolConfig
 from wafer_flow.schedulers import get_scheduler
 from wafer_flow.sim import SimulationEngine
-from wafer_flow.ui import site_api, site_build
+from wafer_flow.ui import presets, site_api, site_build
 
 BASE = {"num_chambers": 2, "num_wafers": 4, "process_time": 6, "arms": 2}
 
@@ -36,6 +36,12 @@ def test_payload_carries_both_players_and_four_metrics():
         assert panel["badge"] and panel["label"] and panel["invariants"]
     assert data["tour"]["html"].startswith("<!DOCTYPE html>")
     assert data["version"]
+
+
+def test_presets_come_from_the_same_definition_as_the_sidebar():
+    data = payload()
+    assert [p["id"] for p in data["presets"]] == ["default", "slow-swap", "wide"]
+    assert data["presets"] == presets.PRESETS
 
 
 def test_events_are_shipped_whole_so_the_download_is_the_real_log():
