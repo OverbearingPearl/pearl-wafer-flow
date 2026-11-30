@@ -86,10 +86,16 @@ class Config:
     perf: dict[str, Budget] = field(default_factory=dict)
 
     def layer_of(self, package: str) -> str | None:
-        """Return the layer that names a package, or None when unplaced."""
+        """Return the layer that names a package, or None when unplaced.
+
+        A declared member covers everything beneath it, so declaring
+        `app.ui` also places `app.ui.sections`: a subpackage is part of the
+        thing that was placed, not a new decision to make.
+        """
         for name, members in self.layers.members.items():
-            if package in members:
-                return name
+            for member in members:
+                if package == member or package.startswith(member + "."):
+                    return name
         return None
 
     def allowed_layers(self, layer: str) -> list[str]:

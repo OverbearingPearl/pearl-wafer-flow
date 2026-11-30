@@ -418,6 +418,61 @@ def test_layer_order_reads_the_stack_bottom_up(repo) -> None:
     assert not any(item.file == "app/ui/__init__.py" for item in found)
 
 
+def test_layer_order_lets_a_declared_package_cover_its_subpackages(repo) -> None:
+    root = repo(
+        {
+            "app/__init__.py": CLEAN_MODULE,
+            "app/core/__init__.py": '"""app.core --- the bottom layer."""\n',
+            "app/ui/__init__.py": '"""app.ui --- the top layer."""\n',
+            "app/ui/sections/__init__.py": '"""app.ui.sections --- panels."""\n',
+            "app/ui/sections/page.py": (
+                '"""app.ui.sections.page --- a page."""\n'
+                "from app.core import kernel\n"
+            ),
+        },
+        config='main-package = "app"\n\n[layers]\norder = ["core", "ui"]\n'
+        '[layers.members]\ncore = ["app.core"]\nui = ["app.ui"]\n',
+    )
+    found = findings(root, "layer-order")
+    assert not any("sections" in item.message for item in found)
+
+
+def test_dependency_direction_allows_the_package_face(repo) -> None:
+    root = repo(
+        {
+            "app/__init__.py": '"""app --- what this module is for."""\n\nVERSION = "1"\n',
+            "app/cli.py": '"""app.cli --- entry."""\n',
+            "app/feature/__init__.py": '"""app.feature --- a feature."""\n',
+            "app/feature/page.py": (
+                '"""app.feature.page --- a page."""\n'
+                "from app import VERSION\n"
+            ),
+        },
+        config='main-package = "app"\n',
+    )
+    assert findings(root, "dependency-direction") == []
+
+
+def test_dependency_direction_still_refuses_the_entry_module(repo) -> None:
+    root = repo(
+        {
+            "app/__init__.py": '"""app --- what this module is for."""\n',
+            "app/cli.py": '"""app.cli --- entry."""\n\n\ndef main():\n    return 1\n',
+            "app/feature/__init__.py": '"""app.feature --- a feature."""\n',
+            "app/feature/page.py": (
+                '"""app.feature.page --- a page."""\n'
+                "from app.cli import main\n"
+            ),
+        },
+        config='main-package = "app"\n',
+    )
+    messages = [item.message for item in findings(root, "dependency-direction")]
+    assert messages == [
+        "module `app/feature/page.py` (business) may not import "
+        "`app.cli` (main)"
+    ]
+
+
 def test_layer_order_wants_every_package_placed(repo) -> None:
     root = repo(
         {

@@ -273,6 +273,13 @@ are taken as written; relative ones (`from . import x`, `from ..core import y`)
 are resolved against the importer's package first, so `from . import x` inside
 `app/core/engine.py` means `app.core`.
 
+The main package's own `__init__.py` is the one exception on the importing
+side: it is the package's face (a version string, re-exports), not the entry
+point, so `from app import __version__` is not a business module reaching into
+the command line. The modules beside it — `cli.py`, `__main__.py`, anything
+else directly under the main package — stay off limits, which is the import
+that actually hurts.
+
 ### 13 `requires-python`
 
 The lower bound of `[project] requires-python` is at least the suite's
@@ -334,7 +341,9 @@ skip; a decision record without a stated cost reads as an advertisement.
 With `[layers] order` declared, every `main`/`business` package appears in a
 layer, and a package may import only packages in its own layer or one earlier
 in `order`. The `main` package is exempt: it is the entry surface, above the
-stack rather than part of it. An explicit `[layers.may-import]` entry replaces
+stack rather than part of it. A declared member covers the packages beneath it: declaring `app.ui` also places
+`app.ui.sections`, since a subpackage is part of the thing that was placed.
+An explicit `[layers.may-import]` entry replaces
 the prefix rule for that layer, which is how a project expresses "the
 persistence layer may import the domain layer, and this one exception is
 deliberate".

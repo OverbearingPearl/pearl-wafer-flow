@@ -891,6 +891,20 @@ def _imports(ctx: Context) -> list[tuple[str, str, int, str]]:
     return found
 
 
+def _is_package_face(rel: str, cfg: Config) -> bool:
+    """True for the `__init__.py` of the main package itself.
+
+    The face of the package is metadata and re-exports, not the entry point:
+    `from app import __version__` is not a business module reaching into the
+    command line. The modules beside it (cli.py, __main__.py) stay off limits.
+    """
+    if not cfg.main_package:
+        return False
+    # module_name drops the __init__.py, so the face is the file whose dotted
+    # name is the package itself, under a flat layout or a src/ one.
+    return f.module_name(rel, cfg) == cfg.main_package
+
+
 def dependency_direction(ctx: Context) -> list[Finding]:
     """A module imports only from classes its own class may import."""
     found: list[Finding] = []
@@ -902,6 +916,9 @@ def dependency_direction(ctx: Context) -> list[Finding]:
             continue
         allowed = ctx.cfg.profile(source).may_import
         if destination in allowed:
+            continue
+        if destination == "main" and _is_package_face(target, ctx.cfg):
+            # The face is metadata; only the entry modules are off limits.
             continue
         if (rel, target) in seen:
             continue
