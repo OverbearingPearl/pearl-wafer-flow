@@ -353,13 +353,8 @@ function round(value) {
 
 /* ---------- 事件绑定 ---------- */
 
-// 两个播放器从同一时刻起跑：srcdoc 原样重设一次，浏览器就会重载两个 iframe。
-// 只碰 .panels 里的两台机器——导览播放器讲的是流程，跟这场比赛无关。
-$("#replay").onclick = () => {
-  for (const frame of document.querySelectorAll(".panels iframe.player")) {
-    frame.srcdoc = frame.srcdoc;
-  }
-};
+// 重播与倍速的联动在播放器内部完成（BroadcastChannel，通道名按父页面生成），
+// 不在这里重载 srcdoc：那会丢掉用户手动调好的倍速和进度。
 
 for (const key of PARAMS) {
   $(`#${key}`).addEventListener("input", () => {
