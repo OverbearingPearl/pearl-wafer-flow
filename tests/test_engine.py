@@ -43,7 +43,7 @@ class PlaceRawToLoadlock(Scheduler):
 
 
 class DoubleArmSwapViolation(Scheduler):
-    """两臂都持片再 swap —— 违反不变量 I1，必须被拦。
+    """两臂都持片再 swap —— 违反「一臂留空」，必须被拦。
 
     流程：放 A 进腔1 → 回出入口用两臂各取一片 → 去腔1 swap。
     第四轮 decide 时 arm1 非空，引擎必须拒绝。
@@ -95,7 +95,7 @@ def test_raw_wafer_cannot_exit() -> None:
 
 
 def test_swap_with_both_arms_loaded_is_rejected() -> None:
-    """不变量 I1：swap 需要一臂空。违反它正是真实设备死锁的典型成因。"""
+    """一臂留空：swap 需要另一臂空。违反它正是真实设备死锁的典型成因。"""
     result = SimulationEngine(ToolConfig(num_wafers=4), DoubleArmSwapViolation()).run()
     assert result.deadlock
     assert "一臂空" in (result.error or "")

@@ -70,7 +70,7 @@ while not all_done:
 | `test_no_action_is_deadlock` | 调度器永不动 | 报"无动作" |
 | `test_pick_from_empty_chamber_is_rejected` | 从空腔取片 | 报"前置条件不满足" |
 | `test_raw_wafer_cannot_exit` | 未处理就送出 | 报"未完成工艺" |
-| `test_swap_with_both_arms_loaded_is_rejected` | 双臂持片再 swap（违反 I1） | 报"一臂空" |
+| `test_swap_with_both_arms_loaded_is_rejected` | 双臂持片再 swap（违反「一臂留空」） | 报"一臂空" |
 
 ## 5. 两种策略的决策树
 

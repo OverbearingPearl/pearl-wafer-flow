@@ -132,7 +132,7 @@ def test_dual_arm_can_lose_when_swap_costs_more_than_pick_and_place() -> None:
 
 
 def test_optimized_respects_single_arm_invariant() -> None:
-    """不变量 I1：每次 swap 之前，另一臂必须为空（从事件序列独立重建验证）。"""
+    """一臂留空：每次 swap 之前，另一臂必须为空（从事件序列独立重建验证）。"""
     cfg = ToolConfig()
     r = SimulationEngine(cfg, get_scheduler("optimized")).run()
     arms: list[str | None] = [None, None]
@@ -146,7 +146,7 @@ def test_optimized_respects_single_arm_invariant() -> None:
             arms[e.arm] = None
         elif e.kind == "swap":
             other = 1 - e.arm
-            assert arms[other] is None, f"swap 前另一臂持有 {arms[other]}，违反 I1"
+            assert arms[other] is None, f"swap 前另一臂持有 {arms[other]}，违反「一臂留空」"
             assert arms[e.arm] == e.wafer
             arms[e.arm] = None
             arms[other] = e.detail["wafer_out"]
@@ -155,7 +155,7 @@ def test_optimized_respects_single_arm_invariant() -> None:
 
 
 def test_optimized_never_holds_two_wafers_before_entering_chamber() -> None:
-    """不变量 I2：机械手在到达腔（robot_move 到 chamber）时，最多持 1 片。"""
+    """不满手去腔：机械手在到达腔（robot_move 到 chamber）时，最多持 1 片。"""
     cfg = ToolConfig()
     r = SimulationEngine(cfg, get_scheduler("optimized")).run()
     arms: list[str | None] = [None, None]
@@ -169,7 +169,7 @@ def test_optimized_never_holds_two_wafers_before_entering_chamber() -> None:
             arms[1 - e.arm] = e.detail["wafer_out"]
         elif e.kind == "robot_move" and e.dst and e.dst.startswith("chamber"):
             held = [w for w in arms if w is not None]
-            assert len(held) <= 1, f"到腔前持有 {held}，违反 I2"
+            assert len(held) <= 1, f"到腔前持有 {held}，违反「不满手去腔」"
 
 
 def test_more_chambers_lower_utilization_single_robot_is_bottleneck() -> None:

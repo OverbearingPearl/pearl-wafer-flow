@@ -69,13 +69,13 @@ speedup: 1.45x  idle_reduction: 54%
 | 机械手空跑 | 多（每个来回都是浪费） | 少（送片时顺手取新料） |
 | 腔体空闲 | 等一个来回（本例 9 个时间单位） | 等一次 swap（1–2 个时间单位） |
 
-Optimized 维持的**死锁避免不变量**（在 `tests/test_schedulers.py` 里被独立验证）：
+Optimized 维持的三条**死锁避免不变量**（前两条在 `tests/test_schedulers.py` 里被独立验证）：
 
-- **I1** swap 前只持 1 片原料，另一臂保持空 —— 保证 swap 永远有臂可用
-- **I2** 永不"双手全满"再去腔 —— 杜绝"两臂都有片、腔也满、无处可放"
-- **I3** 两腔上料天然错峰，避免同时完成、机械手顾此失彼
+- **一臂留空**：swap 前只持 1 片原料，另一臂保持空 —— 保证 swap 永远有臂可用
+- **不满手去腔**：永不"双手全满"再去腔 —— 杜绝"两臂都有片、腔也满、无处可放"
+- **错峰上料**：两腔上料天然错开，避免同时完成、机械手顾此失彼
 
-违反 I1 会发生什么，见 `tests/test_engine.py::test_swap_with_both_arms_loaded_is_rejected`：
+违反「一臂留空」会发生什么，见 `tests/test_engine.py::test_swap_with_both_arms_loaded_is_rejected`：
 引擎会直接抛 `DeadlockError`。
 
 ## 工程结构

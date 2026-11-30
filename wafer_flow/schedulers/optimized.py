@@ -10,10 +10,10 @@
 3. **顺手取料**：送完成片到出入口时，顺手取一片新料，省一趟空跑。
 
 死锁避免不变量（这是面试要讲清的重点）：
-- I1: 去腔做 swap 前只持 1 片原料，另一臂保持空 —— 保证 swap 永远有臂可用
-- I2: 永远不"双手全满"再去腔 —— 杜绝"两臂都有片、腔也满、无处可放"的死锁
-- I3: 两个腔初始上料天然错开（move+pick+place 的时间差），
-      避免两腔同时完成、机械手顾此失彼
+- 一臂留空：去腔做 swap 前只持 1 片原料，另一臂保持空 —— 保证 swap 永远有臂可用
+- 不满手去腔：永远不"双手全满"再去腔 —— 杜绝"两臂都有片、腔也满、无处可放"的死锁
+- 错峰上料：两个腔初始上料天然错开（move+pick+place 的时间差），
+            避免两腔同时完成、机械手顾此失彼
 
 为什么可以"预排程"：工艺时长固定且已知，腔的完成时刻 = 开始时刻 + process_time，
 调度器据此提前到位。真实设备工艺时长有抖动，需要用"预估 + 到位后等待"——
@@ -42,9 +42,9 @@ class OptimizedScheduler(Scheduler):
     label = "Optimized · 预排程 + 双臂交换"
     summary = "提前持新片到腔前守着，腔一完成就 swap（一手取一手放），腔体几乎不停机。"
     invariants = (
-        "I1 · swap 前只持 1 片原料，另一臂空",
-        "I2 · 永不双手全满再去腔",
-        "I3 · 两腔上料错峰，避免同时完成抢机械手",
+        "一臂留空 · swap 前只持 1 片原料，另一臂空",
+        "不满手去腔 · 永不带两片去腔",
+        "错峰上料 · 两腔错开上料，不同时完成",
     )
 
     def decide(self, state: ToolState) -> list[Action]:
@@ -65,7 +65,7 @@ class OptimizedScheduler(Scheduler):
         # ---- B. 手里有原料 → 去腔（swap 或 place）----
         arm_raw = state.arm_holding_raw()
         if arm_raw is not None:
-            # 不变量 I1/I2：另一臂必须为空
+            # 一臂留空、不满手去腔：另一臂必须为空
             other = 1 - arm_raw
             if robot.arms[other] is not None:
                 # 理论上不会到这里（A 分支已清空 processed 臂）；防御性回退
