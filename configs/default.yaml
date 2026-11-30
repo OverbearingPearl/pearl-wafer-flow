@@ -1,0 +1,20 @@
+# WaferFlow 默认仿真参数
+# 时间单位为抽象仿真单位（可理解为"秒"或"十秒"，只用于相对比较）。
+tool:
+  num_chambers: 2        # 反应腔数量（2-5）
+  num_wafers: 6          # 待处理晶圆数
+  process_time: 6.0      # 单片在腔内的工艺处理时间
+  move_time: 1.0         # 机械手在任意两个位置之间移动耗时
+  pick_time: 0.5         # 单纯取片耗时
+  place_time: 0.5        # 单纯放片耗时
+  swap_time: 1.0         # 双臂交换耗时（一手取旧片、一手放新片，原子动作）
+  arms: 2                # 机械手臂数
+
+# 调度器参数
+schedulers:
+  naive:
+    enabled: true
+  optimized:
+    enabled: true
+    # 前瞻窗口：提前多少个时间单位去腔前等待（0 表示到位后死等）
+    lookahead: 0.0

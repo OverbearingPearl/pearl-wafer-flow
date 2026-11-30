@@ -1,0 +1,121 @@
+"""Streamlit 入口 —— 三层叙事：全流程导览 → 镀膜机内部 → 调度分析。"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+from wafer_flow import __version__
+from wafer_flow.core.model import ToolConfig
+from wafer_flow.schedulers import REGISTRY, get_scheduler
+from wafer_flow.sim import SimulationEngine, SimulationResult
+from wafer_flow.ui.sections import analysis, machine, tour
+
+CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "default.yaml"
+
+
+@st.cache_data(show_spinner=False)
+def run_all(cfg_dict: dict) -> dict[str, dict]:
+    cfg = ToolConfig.from_dict(cfg_dict)
+    out: dict[str, dict] = {}
+    for name in REGISTRY:
+        out[name] = SimulationEngine(cfg, get_scheduler(name)).run().to_dict()
+    return out
+
+
+def sidebar() -> ToolConfig:
+    st.sidebar.markdown("## 仿真参数")
+    st.sidebar.caption("改任何参数，三层界面同步刷新")
+    defaults = ToolConfig()
+    c = st.sidebar.columns(2)
+    num_chambers = c[0].slider("反应腔数", 1, 5, defaults.num_chambers)
+    num_wafers = c[1].slider("晶圆数", 2, 12, defaults.num_wafers)
+    process_time = st.sidebar.slider("工艺时长（腔内）", 2.0, 20.0, defaults.process_time, 0.5)
+    m = st.sidebar.columns(3)
+    move_time = m[0].number_input("移动耗时", 0.1, 5.0, defaults.move_time, 0.1)
+    pick_time = m[1].number_input("取片耗时", 0.1, 2.0, defaults.pick_time, 0.1)
+    place_time = m[2].number_input("放片耗时", 0.1, 2.0, defaults.place_time, 0.1)
+    swap_time = st.sidebar.number_input("swap 耗时（一手取一手放）", 0.1, 3.0, defaults.swap_time, 0.1)
+    st.sidebar.caption("时间单位为抽象仿真单位，只用于相对比较。")
+    return ToolConfig(
+        num_chambers=num_chambers,
+        num_wafers=num_wafers,
+        process_time=process_time,
+        move_time=move_time,
+        pick_time=pick_time,
+        place_time=place_time,
+        swap_time=swap_time,
+    )
+
+
+def _result_from_dict(cfg: ToolConfig, d: dict) -> SimulationResult:
+    """把缓存的 dict 还原为 SimulationResult（UI 层需要 EventLog / Metrics 对象）。"""
+    from wafer_flow.core.events import Event, EventLog
+    from wafer_flow.core.metrics import Metrics
+
+    log = EventLog()
+    for e in d["events"]:
+        log.append(Event(**e))
+    log.sort()
+    md = d["metrics"]
+    metrics = Metrics(
+        scheduler=md["scheduler"],
+        makespan=md["makespan"],
+        wafers_done=md["wafers_done"],
+        throughput=md["throughput"],
+        wph=md["wph"],
+        chamber_utilization=md["chamber_utilization"],
+        chamber_idle_total=md["chamber_idle_total"],
+        robot_busy_ratio=md["robot_busy_ratio"],
+        swap_count=md["swap_count"],
+        wait_count=md["wait_count"],
+        done_times=md["done_times"],
+    )
+    return SimulationResult(
+        config=cfg,
+        scheduler=d["scheduler"],
+        log=log,
+        metrics=metrics,
+        final_state=None,  # type: ignore[arg-type]
+        steps=d["steps"],
+        deadlock=d["deadlock"],
+        error=d["error"],
+    )
+
+
+def main() -> None:
+    st.set_page_config(page_title="WaferFlow", page_icon="〇", layout="wide", initial_sidebar_state="expanded")
+    st.title("WaferFlow · 多腔镀膜机调度仿真台")
+    st.caption(
+        f"v{__version__} · 一台薄膜沉积设备（对标拓荆 PECVD/ALD 平台）内部的晶圆调度 · "
+        "同一台机器，只换算法，看产能差多少"
+    )
+
+    config = sidebar()
+    cached = run_all(config.to_dict())
+    results = {name: _result_from_dict(config, cached[name]) for name in cached}
+
+    tabs = st.tabs(["① 全流程导览", "② 镀膜机内部", "③ 调度分析"])
+    with tabs[0]:
+        tour.render()
+    with tabs[1]:
+        machine.render(config)
+    with tabs[2]:
+        analysis.render(config, results)
+
+    st.divider()
+    st.caption(
+        "说明：这是自建的虚拟机台推演，不是真实 Wafer 调度案例。"
+        "工艺模型刻意简化为单步工艺、腔容量 1，目的是把「调度」这个变量隔离出来。"
+    )
+    # 让 pandas 被"使用"（事件表依赖），避免某些打包环境剔除
+    _ = pd
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--help":  # pragma: no cover
+        print("streamlit run wafer_flow/ui/app.py")
+    main()
