@@ -1,0 +1,33 @@
+# The suite judges its own commits with the same three hooks it installs into
+# a project, run from this directory instead of from ci/. A suite that cannot
+# pass its own gate is a suite nobody should believe.
+minimum_pre_commit_version: '3.0.0'
+fail_fast: true
+repos:
+  - repo: local
+    hooks:
+      - id: checks
+        name: checks (the suite's own lint pass)
+        entry: ./run-checks.sh
+        language: system
+        stages: [pre-commit]
+        always_run: true
+        pass_filenames: false
+        require_serial: true
+
+      - id: commit-message
+        name: commit message shape
+        entry: ./check-commit-message.sh
+        language: system
+        stages: [commit-msg]
+
+      # The suite's own tests: the checks themselves, and the configuration
+      # and file classification they read.
+      - id: tests
+        name: pytest (the suite's own tests)
+        entry: python3 -m pytest -q tests
+        language: system
+        always_run: true
+        pass_filenames: false
+        require_serial: true
+        stages: [pre-push]

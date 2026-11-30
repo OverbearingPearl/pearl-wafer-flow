@@ -1,0 +1,9 @@
+# The suite's own lint policy. A project that adopts civet keeps its own
+# configuration; this file only decides how the suite's Python is judged when
+# the suite checks itself, so a new ruff release with a broader default set
+# cannot turn a green suite red without a rule being chosen here first.
+line-length = 88
+target-version = "py311"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "W", "B", "SIM", "PIE"]

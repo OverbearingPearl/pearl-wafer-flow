@@ -1,0 +1,30 @@
+name: test
+description: Run the pytest suite (identical to the pre-push hook).
+inputs:
+  paths:
+    description: >-
+      Test files this shard owns, relative to the repository root; empty runs
+      the whole test directory. A shard is a set of files, not a set of
+      markers, so nothing has to be registered when a module is added.
+    required: false
+    default: ''
+  only:
+    description: >-
+      A `-k` expression naming the stories this run executes, for measuring
+      one family while a platform is investigated. Empty runs every story the
+      shard owns.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-python
+    - name: test
+      shell: bash
+      env:
+        CI_TEST_PATHS: ${{ inputs.paths }}
+        CI_TEST_ONLY: ${{ inputs.only }}
+      run: |
+        mkdir -p build
+        set -o pipefail
+        make test 2>&1 | tee -a build/test.log

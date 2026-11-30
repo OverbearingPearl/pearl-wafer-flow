@@ -1,0 +1,28 @@
+# Python byte-compiled and cached output
+__pycache__/
+*.py[codz]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Build and distribution: `make dist` writes here, never anything to keep
+build/
+dist/
+*.egg-info/
+sdist/
+wheels/
+
+# Benchmark results, when pytest-benchmark writes them
+.benchmarks/
+
+# Coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Backup files
+*~
