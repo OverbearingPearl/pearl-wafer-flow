@@ -9,6 +9,16 @@
 > 定位说明：这是**自建的虚拟机台推演**，不是真实产线的 Wafer 调度案例。
 > 工艺模型刻意简化（单步工艺、腔容量 1），目的是把「调度」这个变量隔离出来。
 
+## 在线体验
+
+**[▶ 在浏览器里直接推演 →](https://overbearingpearl.github.io/pearl-wafer-flow/)**
+
+不用装任何东西。页面用 [Pyodide](https://pyodide.org/) 在浏览器里加载**项目自身的仿真内核**，
+拖一下滑块就重跑两组调度、重画动画与甘特图，数字与本地 `uv run wafer-flow run` 完全一致 ——
+没有任何后端，也没有第二套实现。页面源码在 `web/`，打包脚本是
+`wafer_flow/ui/site_build.py`，推送到 main 后由 `.github/workflows/pages.yml` 发布到
+GitHub Pages。
+
 ## 三层叙事
 
 | 层 | 给谁看 | 讲什么 |
@@ -68,7 +78,8 @@ wafer_flow/
 ├── sim/           离散事件仿真引擎 + 旁白生成器
 ├── schedulers/    调度策略（可插拔，策略模式）
 ├── narrative/     芯片全流程导览脚本（编排，非仿真）
-└── ui/            Streamlit 三层界面 + SVG 动画播放器 + 甘特图
+└── ui/            Streamlit 三层界面 + SVG 动画播放器 + 甘特图 + 静态站点打包
+web/               静态演示页（Pyodide 在浏览器里跑真实引擎）
 configs/default.yaml
 tests/             引擎校验、死锁检测、不变量、可复现性、腔数/片数/时间参数扫描
 docs/architecture.md

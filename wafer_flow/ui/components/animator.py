@@ -20,8 +20,6 @@ from __future__ import annotations
 import json
 from typing import Any
 
-import streamlit.components.v1 as stc
-
 # 与 IDE 浅色主题一致的调色板
 C = {
     "INK": "#2C2C2A",
@@ -337,26 +335,22 @@ def machine_scene(chamber_ids: list[str], wafer_ids: list[str]) -> dict[str, Any
 STAGE_HEIGHT = {"machine": 330, "fab_tour": 300}
 
 
-def render(
+def player_html(
     scene: dict[str, Any],
     events: list[dict[str, Any]],
     *,
     time_scale: float = 1.0,
-    height: int | None = None,
     stage_height: int | None = None,
     font_stack: str | None = None,
-) -> None:
-    """在 Streamlit 中渲染动画播放器。
+) -> str:
+    """生成一段自包含的播放器 HTML，可放进 iframe 或写进静态页面。
 
-    time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
-    stage_height: SVG 舞台像素高度；不传则按场景取默认值。
-    注意 st.components.v1.html 不接受 key 参数；每次重绘即重播，对演示场景可接受。
+    事件在生成时就序列化进脚本，因此产物不依赖 Streamlit，也不依赖任何
+    外部资源：静态站点在浏览器里跑完仿真后，用同一个函数拼播放器。
     """
     kind = scene.get("kind", "fab_tour")
     if stage_height is None:
         stage_height = STAGE_HEIGHT.get(kind, 300)
-    if height is None:
-        height = stage_height + 120  # 舞台 + 固定高度旁白 + 控件 + 间距
 
     js = _sub(_JS, quote=True)
     js = js.replace("__SCENE__", json.dumps(scene, ensure_ascii=False))
@@ -372,5 +366,36 @@ def render(
             'font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
             f"font-family:{font_stack}",
         )
-    html = html.replace("</body>", f"<script>{js}</script></body>")
+    # 模板首尾的换行只是为了源码好读；产物要嵌进 iframe，去掉。
+    return html.replace("</body>", f"<script>{js}</script></body>").strip()
+
+
+def render(
+    scene: dict[str, Any],
+    events: list[dict[str, Any]],
+    *,
+    time_scale: float = 1.0,
+    height: int | None = None,
+    stage_height: int | None = None,
+    font_stack: str | None = None,
+) -> None:
+    """在 Streamlit 中渲染动画播放器。
+
+    time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
+    stage_height: SVG 舞台像素高度；不传则按场景取默认值。
+    注意 st.components.v1.html 不接受 key 参数；每次重绘即重播，对演示场景可接受。
+    """
+    import streamlit.components.v1 as stc
+
+    if stage_height is None:
+        stage_height = STAGE_HEIGHT.get(scene.get("kind", "fab_tour"), 300)
+    if height is None:
+        height = stage_height + 120  # 舞台 + 固定高度旁白 + 控件 + 间距
+    html = player_html(
+        scene,
+        events,
+        time_scale=time_scale,
+        stage_height=stage_height,
+        font_stack=font_stack,
+    )
     stc.html(html, height=height, scrolling=False)

@@ -1,0 +1,76 @@
+name: Demo
+
+# 静态演示站：把仿真内核打进 pkg.zip，页面在浏览器里用 Pyodide 直接运行，
+# 因此 GitHub Pages 这种纯静态托管也能给出"可交互的真引擎"，不依赖任何后端。
+# 只有影响产物的改动才重建：改文档、改测试都不必碰线上页面。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wafer_flow/**'
+      - 'web/**'
+      - 'pyproject.toml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 只装 pyyaml：构建站点不需要 streamlit、plotly，也正因如此下面的
+      # 冒烟步骤才能证明"浏览器里那份引擎"确实没有偷偷依赖它们。
+      - name: Install the bundled engine's only dependency
+        run: python -m pip install --disable-pip-version-check pyyaml
+
+      - name: Build the static site
+        run: python -m wafer_flow.ui.site_build --out build/site
+
+      - name: Prove the engine runs without streamlit or plotly
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+
+          from wafer_flow.ui import site_api
+
+          names = zipfile.ZipFile("build/site/pkg.zip").namelist()
+          assert "wafer_flow/ui/site_api.py" in names, names
+          assert not [n for n in names if "sections" in n or n.endswith("app.py")], names
+
+          payload = json.loads(site_api.run('{"num_chambers": 2, "num_wafers": 4}'))
+          assert set(payload["panels"]) == {"naive", "optimized"}
+          assert all(panel["html"].startswith("<!DOCTYPE html>") for panel in payload["panels"].values())
+          print(f"bundle ok: {len(names)} modules, makespan {payload['panels']['naive']['metrics'][0][1]}")
+          PY
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

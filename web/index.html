@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaferFlow · 多腔镀膜机调度仿真台</title>
+<meta name="description" content="同一台多腔镀膜机、同一批晶圆，只换调度算法：看腔体什么时候空着、机械手什么时候白跑。仿真在你的浏览器里运行。">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>多腔镀膜机调度仿真台</h1>
+    <p>一台薄膜沉积设备（对标拓荆 PECVD/ALD 平台）内部的晶圆调度。同一台机器、同一批晶圆，只换调度算法，看产能差多少。</p>
+    <p class="meta">v__VERSION__ · 仿真时间单位仅用于相对比较 · 自建虚拟机台推演，不是真实产线案例 · 本页在你的浏览器里运行真实引擎，没有后端</p>
+  </header>
+
+  <nav class="layers">
+    <a href="#tour">① 全流程导览</a>
+    <a href="#machine">② 镀膜机内部</a>
+    <a href="#analysis">③ 调度分析</a>
+  </nav>
+
+  <div id="status" role="status" aria-live="polite">
+    <span class="dot"></span><span id="status-text">正在加载仿真内核（约 10 MB，只需一次）…</span>
+  </div>
+
+  <form class="controls" id="controls" hidden>
+    <div class="head">
+      <strong>仿真参数</strong>
+      <span>改任何参数，三层界面同步刷新；推演在你的机器上完成</span>
+    </div>
+    <div class="grid-params">
+      <div class="param"><label for="num_chambers">反应腔数</label><input id="num_chambers" type="range" min="1" max="5" step="1" value="2"><output></output></div>
+      <div class="param"><label for="num_wafers">晶圆数</label><input id="num_wafers" type="range" min="2" max="12" step="1" value="6"><output></output></div>
+      <div class="param"><label for="process_time">工艺时长（腔内）</label><input id="process_time" type="range" min="2" max="20" step="0.5" value="6"><output></output></div>
+      <div class="param"><label for="move_time">移动耗时</label><input id="move_time" type="range" min="0.1" max="5" step="0.1" value="1"><output></output></div>
+      <div class="param"><label for="pick_time">取片耗时</label><input id="pick_time" type="range" min="0.1" max="2" step="0.1" value="0.5"><output></output></div>
+      <div class="param"><label for="place_time">放片耗时</label><input id="place_time" type="range" min="0.1" max="2" step="0.1" value="0.5"><output></output></div>
+      <div class="param"><label for="swap_time">swap 耗时（一手取一手放）</label><input id="swap_time" type="range" min="0.1" max="6" step="0.1" value="1"><output></output></div>
+    </div>
+    <div class="presets" id="presets">
+      <span>预设：</span>
+      <button type="button" data-preset="default">默认参数</button>
+      <button type="button" data-preset="slow-swap">swap 太慢（看权衡）</button>
+      <button type="button" data-preset="wide">3 腔 12 片</button>
+    </div>
+  </form>
+
+  <main id="main" hidden>
+
+    <section class="layer" id="tour">
+      <h2>① 一块芯片的诞生 —— 全流程导览</h2>
+      <p class="lede">导览动画（编排脚本，非仿真）。目的：30 秒知道「镀膜」在产线上的位置。光刻、刻蚀不做仿真，那是别人的设备。</p>
+      <iframe class="player" id="tour-player" title="芯片全流程导览" height="420"></iframe>
+      <p class="caption">三件事看懂这条线：前道是一个循环，铺膜 → 光刻 → 刻蚀重复几百轮；镀膜机是循环的起点，它慢一点整条线每轮都慢；第二层钻进这一站，看一片晶圆怎么被调度。</p>
+    </section>
+
+    <section class="layer" id="machine">
+      <h2>② 一台多腔镀膜机的内部 —— 晶圆怎么被调度</h2>
+      <p class="lede">同一台机器（同腔数、同双臂、同工艺时长），只换调度算法。看机械手怎么动、腔体什么时候亮（镀膜中）、什么时候空着。</p>
+      <div class="panels">
+        <div class="panel" data-name="naive">
+          <div class="head"><b></b><span class="badge"></span></div>
+          <p class="summary"></p>
+          <iframe class="player" title="策略 A 镀膜机动画" height="450"></iframe>
+          <div class="metrics"></div>
+          <ul class="points"></ul>
+        </div>
+        <div class="panel" data-name="optimized">
+          <div class="head"><b></b><span class="badge"></span></div>
+          <p class="summary"></p>
+          <iframe class="player" title="策略 B 镀膜机动画" height="450"></iframe>
+          <div class="metrics"></div>
+          <ul class="points"></ul>
+        </div>
+      </div>
+      <p class="note" id="verdict"></p>
+    </section>
+
+    <section class="layer" id="analysis">
+      <h2>③ 调度分析 —— 数字从哪里来</h2>
+      <p class="lede">本层与第二层动画共用同一份事件序列：指标、甘特图、决策表都从它推导。第一层导览是编排脚本，不参与仿真。</p>
+
+      <div class="cards" id="cards"></div>
+      <p class="caption" id="caveat" hidden></p>
+
+      <h3>指标对比</h3>
+      <div class="scroll" id="table"></div>
+      <p class="caption">时间单位为抽象仿真单位；吞吐 = 完成片数 / makespan。</p>
+
+      <h3>甘特图</h3>
+      <div class="legend" id="legend"></div>
+      <div class="charts" id="charts"></div>
+
+      <h3>决策追溯 —— 调度器每一步为什么这么定</h3>
+      <div class="tabs" id="decision-tabs"></div>
+      <div class="scroll" id="decisions"></div>
+      <p class="caption">每行是一次调度决策：当时的机械手位置、双臂持片、腔内晶圆与待料片数，以及动作给出的理由。</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>这是自建的虚拟机台推演，不是真实产线案例。工艺模型刻意简化为单步工艺、腔容量 1，目的是把「调度」这个变量隔离出来。</p>
+    <p>本页是同一份代码的静态投影：页面上每一条旁白、每一个色块，都由浏览器里运行的真实引擎产出。完整交互版（多标签页、事件表、参数侧边栏）用 Streamlit 跑：<code>pip install -e ".[dev]" &amp;&amp; wafer-flow serve</code></p>
+    <p><a href="https://github.com/OverbearingPearl/pearl-wafer-flow">源码与设计文档</a> · 由 GitHub Actions 从 <code>main</code> 自动部署</p>
+  </footer>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>
