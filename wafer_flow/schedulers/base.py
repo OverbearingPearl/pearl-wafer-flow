@@ -67,10 +67,12 @@ class ToolState:
 
     # ---- 便捷查询 ----
     def chamber(self, cid: str) -> Chamber:
+        """按 id 取腔体运行时状态。"""
         return self.chambers[cid]
 
     @property
     def busy_chambers(self) -> list[str]:
+        """正在处理晶圆的腔 id 列表。"""
         return [cid for cid, c in self.chambers.items() if c.is_processing(self.t)]
 
     @property
@@ -80,21 +82,25 @@ class ToolState:
 
     @property
     def empty_chambers(self) -> list[str]:
+        """当前空闲的腔 id 列表。"""
         return [cid for cid, c in self.chambers.items() if c.is_empty]
 
     def earliest_busy(self) -> str | None:
+        """最早完成工艺的忙腔 id，没有忙腔返回 None。"""
         busy = [cid for cid, c in self.chambers.items() if c.is_processing(self.t)]
         if not busy:
             return None
         return min(busy, key=lambda cid: self.chambers[cid].busy_until)
 
     def arm_holding_processed(self) -> int | None:
+        """返回持着已镀膜晶圆的臂编号，没有则返回 None。"""
         for i, w in enumerate(self.robot.arms):
             if w is not None and w in self.processed:
                 return i
         return None
 
     def arm_holding_raw(self) -> int | None:
+        """返回持着未镀膜晶圆的臂编号，没有则返回 None。"""
         for i, w in enumerate(self.robot.arms):
             if w is not None and w not in self.processed:
                 return i
@@ -102,9 +108,11 @@ class ToolState:
 
     @property
     def all_done(self) -> bool:
+        """所有晶圆是否都已送出 loadlock。"""
         return len(self.done) >= self.config.num_wafers
 
     def snapshot(self) -> dict[str, Any]:
+        """设备状态的只读快照，供决策追溯。"""
         return {
             "t": self.t,
             "robot_position": self.robot.position,
@@ -128,6 +136,7 @@ class Scheduler(ABC):
         """给定当前状态，返回下一批动作。返回空列表视为死锁。"""
 
     def describe(self) -> dict[str, Any]:
+        """返回调度器的名称、说明与不变量。"""
         return {
             "name": self.name,
             "label": self.label,
@@ -137,26 +146,32 @@ class Scheduler(ABC):
 
 
 def move(loc: str, note: str = "") -> Action:
+    """构造移动到指定位置的指令。"""
     return Action("move", location=loc, note=note)
 
 
 def pick(arm: int, loc: str, note: str = "") -> Action:
+    """构造用指定臂取片的指令。"""
     return Action("pick", arm=arm, location=loc, note=note)
 
 
 def place(arm: int, loc: str, note: str = "") -> Action:
+    """构造用指定臂放片的指令。"""
     return Action("place", arm=arm, location=loc, note=note)
 
 
 def swap(arm_new: int, loc: str, note: str = "") -> Action:
+    """构造双臂交换指令：一手取旧片、一手放新片。"""
     return Action("swap", arm=arm_new, location=loc, note=note)
 
 
 def wait_until(loc: str, note: str = "") -> Action:
+    """构造原地等待腔完成工艺的指令。"""
     return Action("wait_until", location=loc, note=note)
 
 
 def wait_idle(duration: float, note: str = "") -> Action:
+    """构造原地空闲一段时间的指令。"""
     return Action("wait_idle", duration=duration, note=note)
 
 

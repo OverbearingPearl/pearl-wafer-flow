@@ -23,6 +23,7 @@ def render(
     *,
     font_stack: str | None = None,
 ) -> None:
+    """并排渲染两种调度器的镀膜机动画与关键指标。"""
     st.subheader("② 一台多腔镀膜机的内部 —— 晶圆怎么被调度")
     st.caption(
         "同一台机器（同腔数、同双臂、同工艺时长），只换调度算法。"

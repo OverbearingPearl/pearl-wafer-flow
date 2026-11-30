@@ -22,6 +22,7 @@ REGISTRY: dict[str, type[Scheduler]] = {
 
 
 def get_scheduler(name: str) -> Scheduler:
+    """按名字创建调度器，未知名字报错。"""
     try:
         return REGISTRY[name]()
     except KeyError as exc:

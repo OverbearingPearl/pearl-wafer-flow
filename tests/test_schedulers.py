@@ -54,6 +54,7 @@ def test_optimized_also_reproducible_from_json_roundtrip() -> None:
 
 
 def event_signature_from_log(log) -> list[tuple]:
+    """去掉 seq 后的日志事件签名，用于比较两次运行是否逐事件一致。"""
     return [(e.t, e.kind, e.actor, e.arm, e.wafer, e.src, e.dst) for e in log]
 
 

@@ -20,6 +20,8 @@ from wafer_flow.schedulers.base import Action, Scheduler, ToolState, move, pick,
 
 
 class NaiveScheduler(Scheduler):
+    """反应式贪心调度器：只在腔完成或空闲后才动作。"""
+
     name = "naive"
     label = "Naive · 反应式贪心"
     summary = "腔完成了才去伺候；取、送、再取料、再上料，机械手来回跑，腔体长时间空等。"
@@ -30,6 +32,7 @@ class NaiveScheduler(Scheduler):
     )
 
     def decide(self, state: ToolState) -> list[Action]:
+        """按「送完成片 → 取完成片 → 填空腔 → 等忙腔」的顺序返回下一批动作。"""
         robot = state.robot
 
         # 1. 手里有镀好的片 → 先送去出入口

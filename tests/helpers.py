@@ -47,4 +47,5 @@ def event_signature(result: SimulationResult) -> list[tuple]:
 
 
 def count_kind(log: EventLog, kind: str) -> int:
+    """统计事件序列中某一类事件的条数。"""
     return len(log.by_kind(kind))

@@ -42,6 +42,7 @@ def build_gantt(
     height: int = 360,
     font_family: str | None = None,
 ) -> go.Figure:
+    """把事件日志画成腔体与机械手的甘特图。"""
     log.sort()
     makespan = log.end_time
     rows: list[tuple[str, str]] = []  # (row_id, label)
@@ -138,6 +139,7 @@ def build_gantt(
 
 
 def legend_html() -> str:
+    """返回甘特图图例的 HTML 片段。"""
     items = [
         ("镀膜（腔体忙碌）", COL["process"]),
         ("腔体空闲（浪费）", COL["idle"]),

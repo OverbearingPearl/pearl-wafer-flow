@@ -34,6 +34,7 @@ class Event:
     seq: int = 0  # 同一时刻的稳定排序号
 
     def to_dict(self) -> dict[str, Any]:
+        """把事件转成可直接序列化的字典。"""
         return asdict(self)
 
 
@@ -44,6 +45,7 @@ class EventLog:
         self._events: list[Event] = []
 
     def append(self, event: Event) -> None:
+        """追加一条事件到日志尾部。"""
         self._events.append(event)
 
     def sort(self) -> None:
@@ -57,13 +59,16 @@ class EventLog:
         return len(self._events)
 
     def by_kind(self, *kinds: str) -> list[Event]:
+        """返回属于给定类型的全部事件。"""
         return [e for e in self._events if e.kind in kinds]
 
     def by_wafer(self, wafer: str) -> list[Event]:
+        """返回涉及指定晶圆的全部事件。"""
         return [e for e in self._events if e.wafer == wafer]
 
     @property
     def end_time(self) -> float:
+        """最后一条事件的时间，空日志返回 0。"""
         return max((e.t for e in self._events), default=0.0)
 
     def done_times(self) -> dict[str, float]:
@@ -71,12 +76,15 @@ class EventLog:
         return {e.wafer: e.t for e in self._events if e.kind == "done"}
 
     def to_list(self) -> list[dict[str, Any]]:
+        """把事件日志转成字典列表。"""
         return [e.to_dict() for e in self._events]
 
     def to_json(self) -> str:
+        """把事件日志序列化为 JSON 字符串。"""
         return json.dumps(self.to_list(), ensure_ascii=False)
 
     def summary(self) -> dict[str, int]:
+        """按事件类型统计条数。"""
         counts: dict[str, int] = {}
         for e in self._events:
             counts[e.kind] = counts.get(e.kind, 0) + 1

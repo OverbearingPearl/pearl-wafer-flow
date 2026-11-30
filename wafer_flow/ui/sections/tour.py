@@ -13,6 +13,7 @@ from wafer_flow.ui.components import animator
 
 
 def render(*, font_stack: str | None = None) -> None:
+    """渲染芯片全流程导览动画。"""
     st.subheader("① 一块芯片的诞生 —— 全流程导览")
     st.caption("导览动画（编排脚本，非仿真）。目的：30 秒知道「镀膜」在产线上的位置。")
     scene = stations_to_scene()

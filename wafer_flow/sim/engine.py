@@ -23,6 +23,8 @@ from wafer_flow.sim.narrator import Narrator
 
 @dataclass
 class SimulationResult:
+    """一次仿真的完整结果：事件、指标与终态。"""
+
     config: ToolConfig
     scheduler: str
     log: EventLog
@@ -34,6 +36,7 @@ class SimulationResult:
     decisions: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
+        """把仿真结果转成可缓存的字典。"""
         return {
             "config": self.config.to_dict(),
             "scheduler": self.scheduler,
@@ -47,6 +50,8 @@ class SimulationResult:
 
 
 class SimulationEngine:
+    """执行调度指令并产生事件的离散事件仿真引擎。"""
+
     MAX_STEPS = 10_000
 
     def __init__(
@@ -306,6 +311,7 @@ class SimulationEngine:
 
     # ------------------------------------------------------------------- run
     def run(self) -> SimulationResult:
+        """跑完整仿真并返回结果，死锁记录在结果里而不抛出。"""
         self._reset()
         steps = 0
         decisions: list[dict[str, Any]] = []

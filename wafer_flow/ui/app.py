@@ -16,6 +16,7 @@ from wafer_flow.ui.sections import analysis, machine, tour
 
 @st.cache_data(show_spinner=False)
 def run_all(cfg_dict: dict) -> dict[str, dict]:
+    """跑全部已注册调度器并返回可缓存的字典结果。"""
     cfg = ToolConfig.from_dict(cfg_dict)
     out: dict[str, dict] = {}
     for name in REGISTRY:
@@ -24,6 +25,7 @@ def run_all(cfg_dict: dict) -> dict[str, dict]:
 
 
 def sidebar() -> ToolConfig:
+    """渲染侧边栏参数控件并返回设备配置。"""
     st.sidebar.markdown("## 仿真参数")
     st.sidebar.caption("改任何参数，三层界面同步刷新")
     defaults = ToolConfig()
@@ -85,6 +87,7 @@ def _result_from_dict(cfg: ToolConfig, d: dict) -> SimulationResult:
 
 
 def main() -> None:
+    """Streamlit 主页：三层叙事入口。"""
     st.set_page_config(page_title="WaferFlow", page_icon="〇", layout="wide", initial_sidebar_state="expanded")
     config = sidebar()
     font_stack = theme.font_stack()

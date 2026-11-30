@@ -45,6 +45,7 @@ def _cmd_run(ns: argparse.Namespace) -> int:
 
 
 def main() -> None:
+    """解析命令行参数并分发到 serve / run 子命令。"""
     p = argparse.ArgumentParser(prog="wafer-flow", description="WaferFlow 调度仿真台")
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("serve", help="启动 Streamlit 界面").set_defaults(fn=_cmd_serve)

@@ -15,6 +15,8 @@ from wafer_flow.core.model import ToolConfig
 
 @dataclass
 class Metrics:
+    """一次仿真的关键产能指标。"""
+
     scheduler: str
     makespan: float  # 最后一片完成时刻
     wafers_done: int
@@ -28,6 +30,7 @@ class Metrics:
     done_times: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        """把指标转成可直接序列化的字典。"""
         return {
             "scheduler": self.scheduler,
             "makespan": self.makespan,
@@ -44,6 +47,7 @@ class Metrics:
 
 
 def compute_metrics(log: EventLog, config: ToolConfig, scheduler_name: str) -> Metrics:
+    """从事件日志推导产能、利用率等指标。"""
     log.sort()
     done = log.done_times()
     makespan = max(done.values(), default=0.0)

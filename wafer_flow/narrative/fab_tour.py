@@ -21,6 +21,8 @@ from wafer_flow.core.events import Event, EventLog
 
 @dataclass(frozen=True)
 class Station:
+    """导览路线上的一个工艺站点。"""
+
     id: str
     label: str
     sublabel: str

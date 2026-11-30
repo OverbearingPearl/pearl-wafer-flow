@@ -36,6 +36,8 @@ from wafer_flow.schedulers.base import (
 
 
 class OptimizedScheduler(Scheduler):
+    """预排程调度器：提前持片 + 双臂交换 + 错峰上料。"""
+
     name = "optimized"
     label = "Optimized · 预排程 + 双臂交换"
     summary = "提前持新片到腔前守着，腔一完成就 swap（一手取一手放），腔体几乎不停机。"
@@ -46,6 +48,7 @@ class OptimizedScheduler(Scheduler):
     )
 
     def decide(self, state: ToolState) -> list[Action]:
+        """按「送片顺手取料 → swap 或上料」的顺序返回下一批动作。"""
         robot = state.robot
 
         # ---- A. 手里有镀好的片 → 送出入口，顺手取新料（省一趟空跑）----

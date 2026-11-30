@@ -54,6 +54,7 @@ def _events_table(r: SimulationResult, limit: int = 200) -> pd.DataFrame:
 
 
 def render(config, results: dict[str, SimulationResult], *, font_stack: str | None = None) -> None:
+    """渲染指标对比、甘特图、事件表与决策追溯。"""
     st.subheader("③ 调度分析 —— 数字从哪里来")
     st.caption(
         "本层与第二层动画共用同一份事件序列：指标、甘特图、事件表都从它推导。"

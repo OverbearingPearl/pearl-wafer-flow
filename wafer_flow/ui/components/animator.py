@@ -329,6 +329,7 @@ def _sub(template: str, quote: bool = False) -> str:
 
 
 def machine_scene(chamber_ids: list[str], wafer_ids: list[str]) -> dict[str, Any]:
+    """构造镀膜机场景描述，供播放器渲染。"""
     return {"kind": "machine", "chambers": list(chamber_ids), "waferIds": list(wafer_ids)}
 
 

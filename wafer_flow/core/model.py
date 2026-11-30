@@ -42,10 +42,12 @@ class ToolConfig:
 
     @property
     def chamber_ids(self) -> list[str]:
+        """反应腔的逻辑 id 列表。"""
         return [f"chamber:{i + 1}" for i in range(self.num_chambers)]
 
     @property
     def wafer_ids(self) -> list[str]:
+        """按 A、B … Z、AA … 的顺序生成晶圆 id。"""
         # A, B, C ... Z, 然后 AA, AB ...
         out: list[str] = []
         n = self.num_wafers
@@ -63,6 +65,7 @@ class ToolConfig:
         return out
 
     def to_dict(self) -> dict[str, Any]:
+        """把设备配置转成字典。"""
         return {
             "num_chambers": self.num_chambers,
             "num_wafers": self.num_wafers,
@@ -76,6 +79,7 @@ class ToolConfig:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ToolConfig:
+        """从字典构造设备配置，遇到未知项报错。"""
         unknown = set(d) - set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError(
@@ -85,6 +89,7 @@ class ToolConfig:
 
     @classmethod
     def load_yaml(cls, path: str | Path) -> ToolConfig:
+        """从 YAML 文件的 tool 段读取设备配置。"""
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         return cls.from_dict(data.get("tool", {}))
@@ -100,16 +105,20 @@ class Chamber:
 
     @property
     def is_empty(self) -> bool:
+        """腔内没有晶圆。"""
         return self.wafer is None
 
     @property
     def is_busy(self) -> bool:
+        """腔内持有晶圆且仍在处理。"""
         return self.wafer is not None and self.busy_until > 0
 
     def is_done(self, t: float) -> bool:
+        """腔内晶圆已到完成时刻、等待取片。"""
         return self.wafer is not None and t >= self.busy_until
 
     def is_processing(self, t: float) -> bool:
+        """腔内晶圆仍在工艺中。"""
         return self.wafer is not None and t < self.busy_until
 
 
@@ -121,6 +130,7 @@ class Robot:
     arms: list[str | None] = field(default_factory=lambda: [None, None])
 
     def empty_arm(self) -> int | None:
+        """返回第一个空臂的编号，没有则返回 None。"""
         for i, w in enumerate(self.arms):
             if w is None:
                 return i
