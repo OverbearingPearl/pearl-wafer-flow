@@ -353,6 +353,14 @@ function round(value) {
 
 /* ---------- 事件绑定 ---------- */
 
+// 两个播放器从同一时刻起跑：srcdoc 原样重设一次，浏览器就会重载两个 iframe。
+// 只碰 .panels 里的两台机器——导览播放器讲的是流程，跟这场比赛无关。
+$("#replay").onclick = () => {
+  for (const frame of document.querySelectorAll(".panels iframe.player")) {
+    frame.srcdoc = frame.srcdoc;
+  }
+};
+
 for (const key of PARAMS) {
   $(`#${key}`).addEventListener("input", () => {
     syncOutputs();

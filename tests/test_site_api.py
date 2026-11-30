@@ -38,6 +38,22 @@ def test_payload_carries_both_players_and_four_metrics():
     assert data["version"]
 
 
+def test_player_nonce_changes_the_document_so_the_iframe_reloads():
+    from wafer_flow.ui.components import animator
+
+    scene = animator.machine_scene(["chamber:1"], ["A"])
+    events = [{"t": 1.0, "kind": "pick", "actor": "robot", "arm": 0, "wafer": "A",
+               "src": "loadlock", "dst": None, "caption": "", "detail": {"duration": 0.5}}]
+    plain = animator.player_html(scene, events)
+    first = animator.player_html(scene, events, nonce="0-naive")
+    second = animator.player_html(scene, events, nonce="1-naive")
+    # 同一份文档，浏览器不会重载 iframe；nonce 变的正是这一点。
+    assert plain == animator.player_html(scene, events)
+    assert first != second
+    assert first.endswith("<!--run:0-naive-->") and second.endswith("<!--run:1-naive-->")
+    assert "<!--run:" not in plain
+
+
 def test_presets_come_from_the_same_definition_as_the_sidebar():
     data = payload()
     assert [p["id"] for p in data["presets"]] == ["default", "slow-swap", "wide"]

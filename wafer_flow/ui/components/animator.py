@@ -342,8 +342,12 @@ def player_html(
     time_scale: float = 1.0,
     stage_height: int | None = None,
     font_stack: str | None = None,
+    nonce: str = "",
 ) -> str:
     """生成一段自包含的播放器 HTML，可放进 iframe 或写进静态页面。
+
+    nonce 会写进文档末尾：换一个值就等于换了一份文档，浏览器据此重新加载
+    iframe，两个并排的面板因此能从同一时刻起跑（srcdoc 不变时浏览器不会重载）。
 
     事件在生成时就序列化进脚本，因此产物不依赖 Streamlit，也不依赖任何
     外部资源：静态站点在浏览器里跑完仿真后，用同一个函数拼播放器。
@@ -367,7 +371,8 @@ def player_html(
             f"font-family:{font_stack}",
         )
     # 模板首尾的换行只是为了源码好读；产物要嵌进 iframe，去掉。
-    return html.replace("</body>", f"<script>{js}</script></body>").strip()
+    out = html.replace("</body>", f"<script>{js}</script></body>").strip()
+    return f"{out}\n<!--run:{nonce}-->" if nonce else out
 
 
 def render(
@@ -378,11 +383,13 @@ def render(
     height: int | None = None,
     stage_height: int | None = None,
     font_stack: str | None = None,
+    nonce: str = "",
 ) -> None:
     """在 Streamlit 中渲染动画播放器。
 
     time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
     stage_height: SVG 舞台像素高度；不传则按场景取默认值。
+    nonce: 换一个值就重载 iframe（播放器从 t=0 重播），用于让两个面板同时起跑。
     """
     import streamlit as st
 
@@ -396,6 +403,7 @@ def render(
         time_scale=time_scale,
         stage_height=stage_height,
         font_stack=font_stack,
+        nonce=nonce,
     )
     # st.iframe 接受 HTML 字符串并按 srcdoc 内嵌；components.v1.html 已被弃用。
     st.iframe(html, height=height)
