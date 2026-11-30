@@ -63,11 +63,9 @@ def compute_metrics(log: EventLog, config: ToolConfig, scheduler_name: str) -> M
 
     # 机械手忙碌时间 = 各类动作耗时之和
     action_time = 0.0
-    prev_t = 0.0
     for e in log.by_kind("robot_move", "pick", "place", "swap"):
         # 动作事件的 t 记录的是动作完成时刻；这里用 detail 里的 duration
         action_time += float(e.detail.get("duration", 0.0))
-        prev_t = e.t  # noqa: F841  保留以便调试
 
     swap_count = len(log.by_kind("swap"))
     wait_events = log.by_kind("wait")
@@ -91,7 +89,6 @@ def compute_metrics(log: EventLog, config: ToolConfig, scheduler_name: str) -> M
 def compare(a: Metrics, b: Metrics) -> dict[str, float]:
     """对比两个调度器的关键差异（b 相对 a）。"""
     return {
-        "makespan_ratio": a.makespan / b.makespan if b.makespan > 0 else 0.0,
         "speedup": a.makespan / b.makespan if b.makespan > 0 else 0.0,
         "throughput_gain": (b.throughput / a.throughput - 1.0) if a.throughput > 0 else 0.0,
         "idle_reduction": (

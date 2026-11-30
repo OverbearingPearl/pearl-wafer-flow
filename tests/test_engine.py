@@ -146,3 +146,22 @@ def test_wait_caption_distinguishes_proactive_from_passive() -> None:
     # 文案与 detail 永远一致
     for e in n_waits + o_waits:
         assert ("拿着新片" in e.caption) == e.detail["holding_raw"]
+
+
+def test_engine_can_run_twice_and_returns_fresh_results() -> None:
+    """同一引擎重复 run 应重新仿真，而不是静默返回第一次的旧结果。"""
+    eng = SimulationEngine(ToolConfig(), get_scheduler("naive"))
+    r1 = eng.run()
+    r2 = eng.run()
+    assert r1.metrics.makespan == r2.metrics.makespan
+    assert len(r1.log) == len(r2.log)
+    assert [e.t for e in r1.log] == [e.t for e in r2.log]
+    assert r1.log is not r2.log
+
+
+def test_result_to_dict_includes_decisions() -> None:
+    """UI 缓存链路依赖 decisions；漏掉会让第三层「决策追溯」变成空表。"""
+    r = SimulationEngine(ToolConfig(), get_scheduler("naive")).run()
+    d = r.to_dict()
+    assert "decisions" in d
+    assert len(d["decisions"]) == len(r.decisions) > 0

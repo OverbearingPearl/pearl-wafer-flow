@@ -42,6 +42,7 @@ class SimulationResult:
             "deadlock": self.deadlock,
             "error": self.error,
             "events": self.log.to_list(),
+            "decisions": [dict(d) for d in self.decisions],
         }
 
 
@@ -57,20 +58,23 @@ class SimulationEngine:
         self.cfg = config
         self.scheduler = scheduler
         self.narrator = narrator or Narrator()
+        self._reset()
+
+    def _reset(self) -> None:
+        """恢复到初始状态，使同一实例可以安全地重复 run()。"""
         self.log = EventLog()
         self._seq = 0
         self._done_order = 0
-
-        self.robot = Robot(position=LOAD_LOCK, arms=[None] * config.arms)
+        self.robot = Robot(position=LOAD_LOCK, arms=[None] * self.cfg.arms)
         self.chambers: dict[str, Chamber] = {
-            cid: Chamber(id=cid) for cid in config.chamber_ids
+            cid: Chamber(id=cid) for cid in self.cfg.chamber_ids
         }
         self.state = ToolState(
             t=0.0,
-            config=config,
+            config=self.cfg,
             chambers=self.chambers,
             robot=self.robot,
-            pending=list(config.wafer_ids),
+            pending=list(self.cfg.wafer_ids),
             processed=set(),
             done=set(),
         )
@@ -302,6 +306,7 @@ class SimulationEngine:
 
     # ------------------------------------------------------------------- run
     def run(self) -> SimulationResult:
+        self._reset()
         steps = 0
         decisions: list[dict[str, Any]] = []
         error: str | None = None

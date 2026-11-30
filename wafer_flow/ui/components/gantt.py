@@ -136,7 +136,7 @@ def legend_html() -> str:
         ("机械手移动", COL["robot_move"]),
         ("取 / 放", COL["pick"]),
         ("swap（一手取一手放）", COL["swap"]),
-        ("提前到位等待", COL["wait"]),
+        ("等待（持片前瞻 / 空手干等）", COL["wait"]),
         ("空等（浪费）", COL["idle_robot"]),
     ]
     chips = "".join(

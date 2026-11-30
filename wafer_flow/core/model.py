@@ -76,7 +76,12 @@ class ToolConfig:
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> ToolConfig:
-        return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
+        unknown = set(d) - set(cls.__dataclass_fields__)
+        if unknown:
+            raise ValueError(
+                f"未知配置项 {sorted(unknown)}；可用项：{sorted(cls.__dataclass_fields__)}"
+            )
+        return cls(**d)
 
     @classmethod
     def load_yaml(cls, path: str | Path) -> ToolConfig:
@@ -92,10 +97,6 @@ class Chamber:
     id: str
     wafer: str | None = None
     busy_until: float = 0.0
-    busy_total: float = 0.0
-    completed_here: int = 0
-    # 供甘特图使用的忙碌区间
-    intervals: list[tuple[float, float]] = field(default_factory=list)
 
     @property
     def is_empty(self) -> bool:
@@ -119,18 +120,8 @@ class Robot:
     position: str = LOAD_LOCK
     arms: list[str | None] = field(default_factory=lambda: [None, None])
 
-    def holding(self, wafer: str) -> int | None:
-        for i, w in enumerate(self.arms):
-            if w == wafer:
-                return i
-        return None
-
     def empty_arm(self) -> int | None:
         for i, w in enumerate(self.arms):
             if w is None:
                 return i
         return None
-
-    @property
-    def is_empty(self) -> bool:
-        return all(w is None for w in self.arms)

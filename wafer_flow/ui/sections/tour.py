@@ -18,7 +18,7 @@ def render() -> None:
     scene = stations_to_scene()
     scene["waferIds"] = ["W"]
     log = build_tour_script()
-    animator.render(scene, log.to_list(), time_scale=1.0, height=400, key="fab-tour")
+    animator.render(scene, log.to_list(), time_scale=1.0, height=400)
 
     st.markdown(
         """
@@ -29,6 +29,4 @@ def render() -> None:
 3. **今天只钻进这一站**：下面第二层，看一片晶圆在拓荆这台多腔镀膜机里是怎么被调度的。
 """
     )
-    if st.button("进入第二层 ↓", type="primary", key="go-layer2"):
-        st.session_state["layer"] = 2
-        st.rerun()
+    st.caption("想看调度细节？切到上方的「② 镀膜机内部」标签页。")

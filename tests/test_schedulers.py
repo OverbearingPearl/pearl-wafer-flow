@@ -8,6 +8,7 @@ import pytest
 
 from tests.helpers import assert_well_formed, event_signature
 from wafer_flow import SimulationEngine, ToolConfig, get_scheduler
+from wafer_flow.core.metrics import compare
 from wafer_flow.schedulers.base import DeadlockError  # noqa: F401
 
 
@@ -81,13 +82,52 @@ def test_optimized_beats_naive_on_default_config() -> None:
     "chambers,wafers,process",
     list(itertools.product([1, 2, 3, 4], [4, 6, 9], [4.0, 6.0, 10.0])),
 )
-def test_optimized_never_worse_than_naive(chambers: int, wafers: int, process: float) -> None:
-    """参数扫描：Optimized 在任何参数下都不比 Naive 慢。"""
+def test_parameter_sweep_produces_valid_results(
+    chambers: int, wafers: int, process: float
+) -> None:
+    """参数扫描：任何合法配置下两策略都跑完所有片、不死锁、指标自洽。
+
+    这里刻意不再要求 Optimized 永远更快 —— swap 比取+放慢时它可能更慢，
+    这与真实 cluster tool 的单臂/双臂权衡一致。
+    """
     cfg = ToolConfig(num_chambers=chambers, num_wafers=wafers, process_time=process)
+    for name in ("naive", "optimized"):
+        r = SimulationEngine(cfg, get_scheduler(name)).run()
+        assert not r.deadlock, r.error
+        assert r.metrics.wafers_done == wafers
+        assert len(r.log.by_kind("done")) == wafers
+        assert r.metrics.makespan > 0
+        assert all(0.0 <= u <= 1.0 + 1e-9 for u in r.metrics.chamber_utilization.values())
+
+
+@pytest.mark.parametrize(
+    "swap,pick,place",
+    list(itertools.product([0.1, 1.0, 3.0], [0.1, 0.5, 2.0], [0.1, 0.5, 2.0])),
+)
+def test_timing_parameter_sweep_produces_valid_results(
+    swap: float, pick: float, place: float
+) -> None:
+    """时间参数也要扫 —— 原扫描漏了这一维，导致 UI 文案矛盾没被发现。"""
+    cfg = ToolConfig(swap_time=swap, pick_time=pick, place_time=place)
+    for name in ("naive", "optimized"):
+        r = SimulationEngine(cfg, get_scheduler(name)).run()
+        assert not r.deadlock, r.error
+        assert r.metrics.wafers_done == cfg.num_wafers
+        assert r.metrics.makespan > 0
+
+
+def test_dual_arm_can_lose_when_swap_costs_more_than_pick_and_place() -> None:
+    """双臂不是万能：swap=3.0、取放各 0.1 时，双臂交换反而拖慢。
+
+    这正是设备选型里的真实权衡：交换慢或工艺占主导时，单臂同样合理。
+    """
+    cfg = ToolConfig(swap_time=3.0, pick_time=0.1, place_time=0.1)
     naive = SimulationEngine(cfg, get_scheduler("naive")).run()
     opt = SimulationEngine(cfg, get_scheduler("optimized")).run()
-    assert not naive.deadlock and not opt.deadlock
-    assert opt.metrics.makespan <= naive.metrics.makespan + 1e-9
+    cmp_ = compare(naive.metrics, opt.metrics)
+    assert cmp_["speedup"] < 1.0
+    assert cmp_["throughput_gain"] < 0.0
+    assert cmp_["idle_reduction"] < 0.0
 
 
 def test_optimized_respects_single_arm_invariant() -> None:
@@ -157,3 +197,9 @@ def test_scheduler_registry_and_describe() -> None:
 def test_unknown_scheduler_raises() -> None:
     with pytest.raises(ValueError, match="未知调度器"):
         get_scheduler("nope")
+
+
+def test_config_rejects_unknown_keys() -> None:
+    """拼错的配置键不能静默吞掉 —— 否则改了参数却以为生效了。"""
+    with pytest.raises(ValueError, match="未知配置项"):
+        ToolConfig.from_dict({"proces_time": 99.0})

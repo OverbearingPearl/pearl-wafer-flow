@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 from wafer_flow import __version__
@@ -13,8 +11,6 @@ from wafer_flow.core.model import ToolConfig
 from wafer_flow.schedulers import REGISTRY, get_scheduler
 from wafer_flow.sim import SimulationEngine, SimulationResult
 from wafer_flow.ui.sections import analysis, machine, tour
-
-CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "default.yaml"
 
 
 @st.cache_data(show_spinner=False)
@@ -83,6 +79,7 @@ def _result_from_dict(cfg: ToolConfig, d: dict) -> SimulationResult:
         steps=d["steps"],
         deadlock=d["deadlock"],
         error=d["error"],
+        decisions=d.get("decisions", []),
     )
 
 
@@ -102,7 +99,7 @@ def main() -> None:
     with tabs[0]:
         tour.render()
     with tabs[1]:
-        machine.render(config)
+        machine.render(config, results)
     with tabs[2]:
         analysis.render(config, results)
 
@@ -111,8 +108,6 @@ def main() -> None:
         "说明：这是自建的虚拟机台推演，不是真实 Wafer 调度案例。"
         "工艺模型刻意简化为单步工艺、腔容量 1，目的是把「调度」这个变量隔离出来。"
     )
-    # 让 pandas 被"使用"（事件表依赖），避免某些打包环境剔除
-    _ = pd
 
 
 if __name__ == "__main__":

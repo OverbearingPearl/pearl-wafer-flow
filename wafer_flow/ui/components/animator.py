@@ -332,13 +332,12 @@ def render(
     *,
     time_scale: float = 1.0,
     height: int | None = None,
-    key: str | None = None,  # 保留签名以便调用方表达意图；components.v1.html 本身不支持 key
 ) -> None:
     """在 Streamlit 中渲染动画播放器。
 
     time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
+    注意 st.components.v1.html 不接受 key 参数；每次重绘即重播，对演示场景可接受。
     """
-    del key  # st.components.v1.html 无 key 参数；重绘即重播，对演示场景可接受
     js = _sub(_JS, quote=True)
     js = js.replace("__SCENE__", json.dumps(scene, ensure_ascii=False))
     js = js.replace("__EVENTS__", json.dumps(events, ensure_ascii=False))

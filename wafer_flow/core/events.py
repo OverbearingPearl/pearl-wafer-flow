@@ -5,7 +5,7 @@
 都能追溯到这里的一条事件。
 
 设计原则：
-- Event 不可变（frozen dataclass），可安全序列化到 JSON 供前端播放。
+- Event 字段不可重新赋值（frozen dataclass）；detail 保留为普通 dict，便于直接序列化到 JSON。
 - caption 是给外行看的大白话旁白；detail 是给面试官看的技术细节。
   两层信息叠在同一条事件上，是"双层叙事"的实现基础。
 """

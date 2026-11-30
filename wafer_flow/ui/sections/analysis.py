@@ -55,16 +55,38 @@ def _events_table(r: SimulationResult, limit: int = 200) -> pd.DataFrame:
 
 def render(config, results: dict[str, SimulationResult]) -> None:
     st.subheader("③ 调度分析 —— 数字从哪里来")
-    st.caption("所有指标、甘特图、事件表都从同一份事件序列推导。动画里看到的 = 这里算出的。")
+    st.caption(
+        "本层与第二层动画共用同一份事件序列：指标、甘特图、事件表都从它推导。"
+        "第一层导览是编排脚本，不参与仿真。"
+    )
 
     names = list(results)
-    if len(names) >= 2:
-        a, b = results[names[0]], results[names[1]]
+    if "naive" in results and "optimized" in results:
+        a, b = results["naive"], results["optimized"]
         cmp_ = compare(a.metrics, b.metrics)
+        faster = cmp_["speedup"] >= 1.0
+        throughput_up = cmp_["throughput_gain"] >= 0.0
+        less_idle = cmp_["idle_reduction"] >= 0.0
         c1, c2, c3 = st.columns(3)
-        c1.metric("Optimized 提速", f"{cmp_['speedup']:.2f}×", f"makespan {a.metrics.makespan:g} → {b.metrics.makespan:g}")
-        c2.metric("吞吐提升", f"+{cmp_['throughput_gain']:.0%}")
-        c3.metric("腔体空闲减少", f"{cmp_['idle_reduction']:.0%}", f"{a.metrics.chamber_idle_total:g} → {b.metrics.chamber_idle_total:g}")
+        c1.metric(
+            "Optimized 提速" if faster else "Optimized 更慢",
+            f"{cmp_['speedup']:.2f}×",
+            f"makespan {a.metrics.makespan:g} → {b.metrics.makespan:g}",
+        )
+        c2.metric(
+            "吞吐提升" if throughput_up else "吞吐下降",
+            f"{cmp_['throughput_gain'] if throughput_up else -cmp_['throughput_gain']:+.0%}",
+        )
+        c3.metric(
+            "腔体空闲减少" if less_idle else "腔体空闲增加",
+            f"{cmp_['idle_reduction'] if less_idle else -cmp_['idle_reduction']:+.0%}",
+            f"{a.metrics.chamber_idle_total:g} → {b.metrics.chamber_idle_total:g}",
+        )
+        if not faster:
+            st.caption(
+                "本组参数下 swap 比「取一片 + 放一片」还慢，双臂交换失去优势 —— "
+                "这与真实设备的单臂/双臂权衡一致：工艺时间占主导或交换慢时，单臂同样合理。"
+            )
 
     st.markdown("#### 指标对比")
     st.dataframe(_metrics_table(results), width="stretch")
@@ -87,11 +109,13 @@ def render(config, results: dict[str, SimulationResult]) -> None:
     tabs = st.tabs(tab_names)
     for tab, name in zip(tabs, names, strict=True):
         with tab:
-            df = _events_table(results[name])
+            r = results[name]
+            df = _events_table(r)
+            st.caption(f"共 {len(r.log)} 条事件，下表显示前 {len(df)} 条；下载 JSON 可查看全量。")
             st.dataframe(df, width="stretch", height=360, hide_index=True)
             st.download_button(
                 "下载事件 JSON",
-                results[name].log.to_json(),
+                r.log.to_json(),
                 file_name=f"events-{name}.json",
                 mime="application/json",
                 key=f"dl-{name}",

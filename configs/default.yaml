@@ -1,5 +1,6 @@
 # WaferFlow 默认仿真参数
-# 时间单位为抽象仿真单位（可理解为"秒"或"十秒"，只用于相对比较）。
+# 时间单位为抽象仿真单位，只用于相对比较；WPH 指标按 1 单位 = 1 分钟换算
+# （见 core/metrics.py），这是假设而非真实设备节拍。
 tool:
   num_chambers: 2        # 反应腔数量（2-5）
   num_wafers: 6          # 待处理晶圆数
@@ -10,11 +11,4 @@ tool:
   swap_time: 1.0         # 双臂交换耗时（一手取旧片、一手放新片，原子动作）
   arms: 2                # 机械手臂数
 
-# 调度器参数
-schedulers:
-  naive:
-    enabled: true
-  optimized:
-    enabled: true
-    # 前瞻窗口：提前多少个时间单位去腔前等待（0 表示到位后死等）
-    lookahead: 0.0
+# 调度器固定为 naive / optimized 两种（见 schedulers/），不提供运行时开关。
