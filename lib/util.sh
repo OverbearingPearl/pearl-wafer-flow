@@ -16,7 +16,18 @@ ci_repo_root() {
 
 # The Python interpreter, verified to be new enough for the suite (tomllib).
 ci_python() {
-    local py="${CI_PYTHON:-python3}"
+    local py="${CI_PYTHON:-}"
+    if [ -z "$py" ]; then
+        # An unactivated virtualenv is the normal state of a uv project, and a
+        # git hook runs with the shell's PATH rather than the developer's. Use
+        # the repository's own environment when it has one; CI_PYTHON still
+        # wins, which is how a workflow names its interpreter.
+        if [ -x "$(ci_repo_root)/.venv/bin/python" ]; then
+            py="$(ci_repo_root)/.venv/bin/python"
+        else
+            py=python3
+        fi
+    fi
     if ! command -v "$py" >/dev/null 2>&1; then
         printf 'ci: %s is not installed; set CI_PYTHON to an interpreter\n' "$py" >&2
         return 2

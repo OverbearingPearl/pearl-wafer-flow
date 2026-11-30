@@ -393,6 +393,12 @@ of halves by hand. It prints the JSON GitHub wants
 (`{"shard": [{"name": …, "paths": …}]}`), so the workflow does not need `jq`
 and the answer is the same locally as in CI.
 
+Without `CI_PYTHON` the scripts use `./.venv/bin/python` when the repository has
+one, and `python3` otherwise: an unactivated virtualenv is the normal state of a
+uv-managed project, and a git hook does not inherit the shell you activated it
+in. A workflow sets `CI_PYTHON` explicitly, so the fallback never decides which
+interpreter CI tests.
+
 `deps.sh` installs `ruff`, `pytest`, `pytest-cov`, `pytest-benchmark`, `build`
 and `pre-commit` into the current interpreter, or reports what is missing with
 `--check`. It is the only place the tool versions live, and it installs into
