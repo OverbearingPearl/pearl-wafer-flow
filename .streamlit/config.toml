@@ -1,0 +1,10 @@
+# 锁定浅色主题：这套界面是围绕浅色排版与留白设计的，且求职演示要保证
+# 在任何面试官的机器上都是同一个样子，不受系统 prefers-color-scheme 影响。
+# 否则 Streamlit 会跟随系统切深色（文字变浅），而下面的自定义 CSS 是浅色底，
+# 就会出现「浅底浅字」几乎看不清的情况。
+[theme]
+base = "light"
+primaryColor = "#0F6E56"
+backgroundColor = "#FCFBF8"
+secondaryBackgroundColor = "#F6F4EE"
+textColor = "#2C2C2A"
