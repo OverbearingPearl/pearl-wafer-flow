@@ -19,6 +19,14 @@
 `wafer_flow/ui/site_build.py`，推送到 main 后由 `.github/workflows/pages.yml` 发布到
 GitHub Pages。
 
+想在本地看这一页（和线上完全同一份产物）：
+
+```bash
+make preview        # 构建 + 起本地静态服务器：http://localhost:8000/
+```
+
+静态页必须经 HTTP 打开：它会 `fetch` 同目录的 `pkg.zip`，用 `file://` 双击打开会被 CORS 拦掉。
+
 ## 三层叙事
 
 | 层 | 给谁看 | 讲什么 |
