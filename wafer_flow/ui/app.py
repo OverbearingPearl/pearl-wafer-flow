@@ -10,6 +10,7 @@ from wafer_flow import __version__
 from wafer_flow.core.model import ToolConfig
 from wafer_flow.schedulers import REGISTRY, get_scheduler
 from wafer_flow.sim import SimulationEngine, SimulationResult
+from wafer_flow.ui import theme
 from wafer_flow.ui.sections import analysis, machine, tour
 
 
@@ -85,23 +86,28 @@ def _result_from_dict(cfg: ToolConfig, d: dict) -> SimulationResult:
 
 def main() -> None:
     st.set_page_config(page_title="WaferFlow", page_icon="〇", layout="wide", initial_sidebar_state="expanded")
-    st.title("WaferFlow · 多腔镀膜机调度仿真台")
-    st.caption(
-        f"v{__version__} · 一台薄膜沉积设备（对标拓荆 PECVD/ALD 平台）内部的晶圆调度 · "
-        "同一台机器，只换算法，看产能差多少"
+    config = sidebar()
+    font_stack = theme.font_stack()
+    theme.apply()
+    theme.hero(
+        title="多腔镀膜机调度仿真台",
+        description=(
+            "一台薄膜沉积设备（对标拓荆 PECVD/ALD 平台）内部的晶圆调度。"
+            "同一台机器，只换算法，看产能差多少。"
+        ),
+        meta=f"v{__version__} · 仿真时间单位仅用于相对比较 · 自建虚拟机台推演，不是真实产线案例",
     )
 
-    config = sidebar()
     cached = run_all(config.to_dict())
     results = {name: _result_from_dict(config, cached[name]) for name in cached}
 
     tabs = st.tabs(["① 全流程导览", "② 镀膜机内部", "③ 调度分析"])
     with tabs[0]:
-        tour.render()
+        tour.render(font_stack=font_stack)
     with tabs[1]:
-        machine.render(config, results)
+        machine.render(config, results, font_stack=font_stack)
     with tabs[2]:
-        analysis.render(config, results)
+        analysis.render(config, results, font_stack=font_stack)
 
     st.divider()
     st.caption(

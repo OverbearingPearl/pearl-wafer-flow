@@ -12,13 +12,13 @@ from wafer_flow.narrative import build_tour_script, stations_to_scene
 from wafer_flow.ui.components import animator
 
 
-def render() -> None:
+def render(*, font_stack: str | None = None) -> None:
     st.subheader("① 一块芯片的诞生 —— 全流程导览")
     st.caption("导览动画（编排脚本，非仿真）。目的：30 秒知道「镀膜」在产线上的位置。")
     scene = stations_to_scene()
     scene["waferIds"] = ["W"]
     log = build_tour_script()
-    animator.render(scene, log.to_list(), time_scale=1.0, height=400)
+    animator.render(scene, log.to_list(), time_scale=1.0, font_stack=font_stack)
 
     st.markdown(
         """

@@ -53,7 +53,7 @@ def _events_table(r: SimulationResult, limit: int = 200) -> pd.DataFrame:
     return pd.DataFrame(rows).head(limit)
 
 
-def render(config, results: dict[str, SimulationResult]) -> None:
+def render(config, results: dict[str, SimulationResult], *, font_stack: str | None = None) -> None:
     st.subheader("③ 调度分析 —— 数字从哪里来")
     st.caption(
         "本层与第二层动画共用同一份事件序列：指标、甘特图、事件表都从它推导。"
@@ -99,7 +99,7 @@ def render(config, results: dict[str, SimulationResult]) -> None:
         with col:
             r = results[name]
             st.plotly_chart(
-                gantt.build_gantt(r.log, config, title=r.scheduler, height=320),
+                gantt.build_gantt(r.log, config, title=r.scheduler, height=320, font_family=font_stack),
                 width="stretch",
                 key=f"gantt-{name}",
             )
