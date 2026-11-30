@@ -117,6 +117,8 @@ def test_build_packages_the_engine_and_skips_the_streamlit_layer(tmp_path):
     assert "wafer_flow/ui/components/animator.py" in names
     assert not [name for name in names if "sections" in name or name.endswith("app.py")]
     assert "wafer_flow/ui/site_build.py" not in names
+    license_text = (out / "LICENSE").read_text(encoding="utf-8")
+    assert "Apache License" in license_text and "OverbearingPearl" in license_text
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "__VERSION__" not in page
     assert "app.js" in page

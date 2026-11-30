@@ -98,6 +98,12 @@ def build(out: Path) -> None:
         text = (WEB / name).read_text(encoding="utf-8")
         (out / name).write_text(text.replace("__VERSION__", __version__), encoding="utf-8")
 
+    # pkg.zip 里装的是源码，Apache-2.0 第 4 条要求许可证随作品一起交到接收者手上，
+    # 所以网页边上必须有一份 LICENSE；有 NOTICE 的项目同理。
+    for name in ("LICENSE", "NOTICE"):
+        if (ROOT / name).is_file():
+            shutil.copyfile(ROOT / name, out / name)
+
     pkg = out / "pkg.zip"
     with zipfile.ZipFile(pkg, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in files:

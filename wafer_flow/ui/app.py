@@ -37,7 +37,7 @@ def sidebar() -> ToolConfig:
     move_time = m[0].number_input("移动耗时", 0.1, 5.0, defaults.move_time, 0.1)
     pick_time = m[1].number_input("取片耗时", 0.1, 2.0, defaults.pick_time, 0.1)
     place_time = m[2].number_input("放片耗时", 0.1, 2.0, defaults.place_time, 0.1)
-    swap_time = st.sidebar.number_input("swap 耗时（一手取一手放）", 0.1, 3.0, defaults.swap_time, 0.1)
+    swap_time = st.sidebar.number_input("swap 耗时（一手取一手放）", 0.1, 6.0, defaults.swap_time, 0.1)
     st.sidebar.caption("时间单位为抽象仿真单位，只用于相对比较。")
     return ToolConfig(
         num_chambers=num_chambers,
@@ -116,6 +116,7 @@ def main() -> None:
     st.caption(
         "说明：这是自建的虚拟机台推演，不是真实 Wafer 调度案例。"
         "工艺模型刻意简化为单步工艺、腔容量 1，目的是把「调度」这个变量隔离出来。"
+        "  ·  © 2026 OverbearingPearl · Apache-2.0"
     )
 
 
