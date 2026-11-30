@@ -38,20 +38,25 @@ def test_payload_carries_both_players_and_four_metrics():
     assert data["version"]
 
 
-def test_player_nonce_changes_the_document_so_the_iframe_reloads():
+def test_machine_player_syncs_replay_and_speed_without_sharing_the_clock():
     from wafer_flow.ui.components import animator
 
     scene = animator.machine_scene(["chamber:1"], ["A"])
     events = [{"t": 1.0, "kind": "pick", "actor": "robot", "arm": 0, "wafer": "A",
                "src": "loadlock", "dst": None, "caption": "", "detail": {"duration": 0.5}}]
-    plain = animator.player_html(scene, events)
-    first = animator.player_html(scene, events, nonce="0-naive")
-    second = animator.player_html(scene, events, nonce="1-naive")
-    # 同一份文档，浏览器不会重载 iframe；nonce 变的正是这一点。
-    assert plain == animator.player_html(scene, events)
-    assert first != second
-    assert first.endswith("<!--run:0-naive-->") and second.endswith("<!--run:1-naive-->")
-    assert "<!--run:" not in plain
+    machine = animator.player_html(scene, events)
+    tour = animator.player_html({"kind": "fab_tour", "nodes": [], "waferIds": ["W"]}, events)
+
+    # 两种播放器共享同一份 JS 模板，靠场景值在运行时决定是否接入联动。
+    assert '"kind": "machine"' in machine and '"kind": "fab_tour"' in tour
+    assert "if (kind === 'machine')" in machine
+    assert "new BroadcastChannel(name)" in machine
+    assert "announce('replay')" in machine and "announce('speed'" in machine
+    # 联动只发信号：重播不带进度/时间，倍速只带下拉值。
+    assert "announce('replay');" in machine  # 无第二个参数
+    assert "function setSpeed(v){ speedSel.value = v; }" in machine
+    # 两侧各自算 total，绝不共享时钟刻度。
+    assert "const total = Math.max(...events.map(e => e.t)" in machine
 
 
 def test_presets_come_from_the_same_definition_as_the_sidebar():

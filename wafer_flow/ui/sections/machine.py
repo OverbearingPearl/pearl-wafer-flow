@@ -30,14 +30,9 @@ def render(
         "看机械手怎么动、腔体什么时候亮（镀膜中）、什么时候空着。"
     )
 
-    # 两个面板各自是一个 iframe、各自一条时钟；点一下按钮换掉 nonce，
-    # 两份播放器文档同时失效重载，于是从同一时刻起跑——先停的那台就是
-    # makespan 更短的。速度倍率两边同步，差的是"多久干完"这件事本身。
-    nonce = st.session_state.get("panel_replay", 0)
-    if st.button("同时重播两个面板", help="两侧从同一时刻、同一倍速起跑，先停下来的 makespan 更短。"):
-        st.session_state["panel_replay"] = nonce + 1
-        st.rerun()
-
+    # 两个面板各自是一个 iframe、各自一条时钟，但播放器内部的广播通道
+    # 让任一侧的点重播/改倍速都能同时作用到另一侧：两侧同时起跑，先停的
+    # 就是 makespan 更短的。注意两侧总时长本就不同，联动的只是动作信号。
     col_l, col_r = st.columns(2, gap="large")
     panels = (("naive", "策略 A · BASELINE"), ("optimized", "策略 B · CANDIDATE"))
     for col, (name, badge) in zip((col_l, col_r), panels, strict=True):
@@ -54,7 +49,6 @@ def render(
                 result.log.to_list(),
                 time_scale=0.55,
                 font_stack=font_stack,
-                nonce=f"{nonce}-{name}",
             )
             if result.deadlock:
                 st.error(f"死锁：{result.error}")

@@ -264,6 +264,8 @@ _JS = r"""
   }
 
   // ---------------- 播放控制 ----------------
+  // total 是本面板自己的总时长：两侧 makespan 可能不同（如 42 vs 29），
+  // 所以联动只传"重播/倍速"信号，绝不传进度百分比或绝对时间。
   const total = Math.max(...events.map(e => e.t), 0.1) * SCALE;
   const st = {t:0, playing:true, last:null};
   function loop(ts){
@@ -281,9 +283,38 @@ _JS = r"""
     const shown = st.t / SCALE;
     clock.textContent = (kind === 'machine' ? 't = ' + shown.toFixed(1) + ' / ' + (total/SCALE).toFixed(1) : shown.toFixed(1) + 's / ' + (total/SCALE).toFixed(0) + 's');
   }
+  function replay(){ st.t = 0; st.playing = true; st.last = null; apply(0); updateUI(); }
+  function setSpeed(v){ speedSel.value = v; }  // 只改倍速，不动时间轴
+
+  // 两个机器面板是各自独立的 iframe，靠一条"本页专属"的广播通道联动。
+  // 通道名挂在父页面：同一页的两个面板拿到同一个名字而互通，不同标签页互不串扰。
+  // BroadcastChannel 不把消息回传给自己，所以本地动作要显式执行，再通知对方。
+  let bus = null;
+  if (kind === 'machine'){
+    try {
+      const win = window.parent;
+      let name = win.__wfMachineChannel;
+      if (!name){
+        name = 'wf-machine-' + Math.random().toString(36).slice(2);
+        win.__wfMachineChannel = name;
+      }
+      bus = new BroadcastChannel(name);
+      bus.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === 'replay') replay();
+        else if (msg.type === 'speed') setSpeed(msg.value);
+      };
+    } catch (e) { bus = null; }  // 极端跨域环境：退回各自独立播放
+  }
+  function announce(type, value){
+    if (bus) bus.postMessage(value === undefined ? {type:type} : {type:type, value:value});
+  }
+
   btnPlay.onclick = ()=>{ st.playing = !st.playing; st.last = null; updateUI(); };
-  btnReset.onclick = ()=>{ st.t = 0; st.playing = true; st.last = null; apply(0); updateUI(); };
+  btnReset.onclick = ()=>{ replay(); announce('replay'); };
   scrub.oninput = ()=>{ st.t = scrub.value/1000 * total; st.playing = false; apply(st.t); updateUI(); };
+  speedSel.onchange = ()=>{ announce('speed', speedSel.value); };
   apply(0); updateUI();
   requestAnimationFrame(loop);
 })();
@@ -342,15 +373,13 @@ def player_html(
     time_scale: float = 1.0,
     stage_height: int | None = None,
     font_stack: str | None = None,
-    nonce: str = "",
 ) -> str:
     """生成一段自包含的播放器 HTML，可放进 iframe 或写进静态页面。
 
-    nonce 会写进文档末尾：换一个值就等于换了一份文档，浏览器据此重新加载
-    iframe，两个并排的面板因此能从同一时刻起跑（srcdoc 不变时浏览器不会重载）。
-
     事件在生成时就序列化进脚本，因此产物不依赖 Streamlit，也不依赖任何
     外部资源：静态站点在浏览器里跑完仿真后，用同一个函数拼播放器。
+    机器场景的两个播放器会在运行时通过 BroadcastChannel 联动重播与倍速；
+    通道名在浏览器里按父页面生成，与这里产生的 HTML 字节无关。
     """
     kind = scene.get("kind", "fab_tour")
     if stage_height is None:
@@ -371,8 +400,7 @@ def player_html(
             f"font-family:{font_stack}",
         )
     # 模板首尾的换行只是为了源码好读；产物要嵌进 iframe，去掉。
-    out = html.replace("</body>", f"<script>{js}</script></body>").strip()
-    return f"{out}\n<!--run:{nonce}-->" if nonce else out
+    return html.replace("</body>", f"<script>{js}</script></body>").strip()
 
 
 def render(
@@ -383,13 +411,11 @@ def render(
     height: int | None = None,
     stage_height: int | None = None,
     font_stack: str | None = None,
-    nonce: str = "",
 ) -> None:
     """在 Streamlit 中渲染动画播放器。
 
     time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
     stage_height: SVG 舞台像素高度；不传则按场景取默认值。
-    nonce: 换一个值就重载 iframe（播放器从 t=0 重播），用于让两个面板同时起跑。
     """
     import streamlit as st
 
@@ -403,7 +429,6 @@ def render(
         time_scale=time_scale,
         stage_height=stage_height,
         font_stack=font_stack,
-        nonce=nonce,
     )
     # st.iframe 接受 HTML 字符串并按 srcdoc 内嵌；components.v1.html 已被弃用。
     st.iframe(html, height=height)
