@@ -99,6 +99,7 @@ _JS = r"""
 
   // ---------------- 静态绘制 ----------------
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('width', '100%');
   el('rect', {x:0,y:0,width:W,height:H,fill:__C_BG__,rx:12});
   const gEdges = el('g', {}), gNodes = el('g', {}), gRobot = el('g', {}), gWafers = el('g', {}), gOverlay = el('g', {});
@@ -292,19 +293,24 @@ _JS = r"""
 
 _HTML = r"""
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;color:__C_INK__;background:transparent}
-.wf{width:100%;max-width:680px;margin:0 auto}
-#wf-svg{display:block;width:100%;height:auto}
-.wf-cap{min-height:42px;margin-top:8px;padding:10px 12px;border-radius:8px;background:__C_PANEL__;font-size:13px;line-height:1.5}
-.wf-cap b{color:__C_TEAL__;font-weight:500;margin-right:6px}
-.wf-ctl{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
-.wf-ctl button{border:1px solid __C_LINE__;background:__C_BG__;color:__C_INK__;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;color:__C_INK__;background:transparent;-webkit-font-smoothing:antialiased}
+.wf{width:100%;margin:0 auto}
+/* 舞台固定高度：SVG 按 viewBox 等比缩放并居中，左右两列播放器严格等高，控件不会被裁 */
+.wf-stage{height:__STAGE_H__px;width:100%;display:flex;align-items:center;justify-content:center}
+#wf-svg{display:block;width:100%;height:100%}
+.wf-cap{height:52px;box-sizing:border-box;margin-top:8px;padding:8px 12px;border-radius:8px;background:__C_PANEL__;font-size:12.5px;line-height:1.6;overflow:hidden}
+.wf-cap b{color:__C_TEAL__;font-weight:600;margin-right:8px;font-size:11px;letter-spacing:.04em}
+#wf-cap{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wf-ctl{display:grid;grid-template-columns:auto auto auto minmax(90px,1fr) auto;align-items:center;gap:9px;margin-top:9px}
+.wf-ctl button{border:1px solid __C_LINE__;background:__C_BG__;color:__C_INK__;border-radius:7px;padding:5px 0;font-family:inherit;font-size:12px;cursor:pointer;min-width:50px;text-align:center}
 .wf-ctl button:hover{border-color:__C_TEAL__;color:__C_TEAL__}
-.wf-ctl select{border:1px solid __C_LINE__;border-radius:6px;padding:3px 6px;font-size:12px;background:__C_BG__;color:__C_INK__}
-.wf-ctl input[type=range]{flex:1;min-width:140px;accent-color:__C_TEAL__}
-.wf-clock{font-size:12px;color:__C_MUTED__;font-variant-numeric:tabular-nums;min-width:120px;text-align:right}
+.wf-ctl select{border:1px solid __C_LINE__;border-radius:7px;padding:4px 6px;font-family:inherit;font-size:12px;background:__C_BG__;color:__C_INK__}
+.wf-ctl input[type=range]{width:100%;min-width:90px;accent-color:__C_TEAL__}
+.wf-clock{font-size:12px;color:__C_MUTED__;font-variant-numeric:tabular-nums;min-width:112px;text-align:right;white-space:nowrap}
 </style></head><body><div class="wf">
+<div class="wf-stage">
 <svg id="wf-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
 <div class="wf-cap"><b>旁白</b><span id="wf-cap"></span></div>
 <div class="wf-ctl">
   <button id="wf-play">暂停</button><button id="wf-reset">重播</button>
@@ -326,23 +332,44 @@ def machine_scene(chamber_ids: list[str], wafer_ids: list[str]) -> dict[str, Any
     return {"kind": "machine", "chambers": list(chamber_ids), "waferIds": list(wafer_ids)}
 
 
+# 舞台高度：SVG 等比缩放居中，不随列宽拉伸；iframe 高度由它推导，避免控件被裁。
+STAGE_HEIGHT = {"machine": 330, "fab_tour": 300}
+
+
 def render(
     scene: dict[str, Any],
     events: list[dict[str, Any]],
     *,
     time_scale: float = 1.0,
     height: int | None = None,
+    stage_height: int | None = None,
+    font_stack: str | None = None,
 ) -> None:
     """在 Streamlit 中渲染动画播放器。
 
     time_scale: 事件时间单位 -> 动画秒。仿真场景传 0.55 左右；导览脚本本身以秒计，传 1.0。
+    stage_height: SVG 舞台像素高度；不传则按场景取默认值。
     注意 st.components.v1.html 不接受 key 参数；每次重绘即重播，对演示场景可接受。
     """
+    kind = scene.get("kind", "fab_tour")
+    if stage_height is None:
+        stage_height = STAGE_HEIGHT.get(kind, 300)
+    if height is None:
+        height = stage_height + 120  # 舞台 + 固定高度旁白 + 控件 + 间距
+
     js = _sub(_JS, quote=True)
     js = js.replace("__SCENE__", json.dumps(scene, ensure_ascii=False))
     js = js.replace("__EVENTS__", json.dumps(events, ensure_ascii=False))
     js = js.replace("__SCALE__", repr(float(time_scale)))
-    html = _sub(_HTML).replace("</body>", f"<script>{js}</script></body>")
-    if height is None:
-        height = 500 if scene.get("kind") == "machine" else 420
+    html = _sub(_HTML).replace("__STAGE_H__", str(stage_height))
+    if font_stack:
+        # iframe 是独立文档，需自带字体栈；LXGW 的 @import 由外层页面已加载的字体缓存命中。
+        lxgw = '"LXGW WenKai"' in font_stack
+        imp = "@import url('https://cdnjs.cloudflare.com/ajax/libs/lxgw-wenkai-webfont/1.6.0/style.min.css');" if lxgw else ""
+        html = html.replace("<style>", f"<style>{imp}", 1)
+        html = html.replace(
+            'font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif',
+            f"font-family:{font_stack}",
+        )
+    html = html.replace("</body>", f"<script>{js}</script></body>")
     stc.html(html, height=height, scrolling=False)

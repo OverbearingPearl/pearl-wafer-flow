@@ -35,7 +35,13 @@ def _rect_path(segments: list[tuple[float, float, str]]) -> tuple[list, list, li
     return xs, ys, texts
 
 
-def build_gantt(log: EventLog, config: ToolConfig, title: str = "", height: int = 360) -> go.Figure:
+def build_gantt(
+    log: EventLog,
+    config: ToolConfig,
+    title: str = "",
+    height: int = 360,
+    font_family: str | None = None,
+) -> go.Figure:
     log.sort()
     makespan = log.end_time
     rows: list[tuple[str, str]] = []  # (row_id, label)
@@ -119,13 +125,15 @@ def build_gantt(log: EventLog, config: ToolConfig, title: str = "", height: int 
         margin=dict(l=60, r=20, t=40, b=40),
         plot_bgcolor="white",
         paper_bgcolor="white",
-        font=dict(family="inherit", size=11, color="#2C2C2A"),
+        font=dict(family=font_family or "Arial", size=11, color="#2C2C2A"),
+        title_font=dict(family=font_family or "Arial"),  # Plotly 标题有独立字体，不继承 layout.font
         xaxis=dict(title="仿真时间", showgrid=True, gridcolor="#E9E7DF", zeroline=False, range=[0, makespan * 1.02]),
         yaxis=dict(showgrid=False, zeroline=False),
         bargap=0,
         showlegend=False,
     )
-    fig.update_yaxes(tickvals=[ypos[r] for r, _ in rows], ticktext=[lbl for _, lbl in rows])
+    # 腔 1 在上、机械手在下，符合「先看腔体再看搬运」的阅读顺序
+    fig.update_yaxes(tickvals=[ypos[r] for r, _ in rows], ticktext=[lbl for _, lbl in rows], autorange="reversed")
     return fig
 
 
